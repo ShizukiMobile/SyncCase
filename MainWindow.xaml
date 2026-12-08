@@ -3,10 +3,344 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:SyncCase"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="SyncCase - フォルダ双方向同期"
+        Height="640"
+        Width="1040"
+        MinHeight="500"
+        MinWidth="820"
+        WindowStartupLocation="CenterScreen"
+        Background="#F1F5F9">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
 
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ヘッダー -->
+        <Border Grid.Row="0" Background="#0F172A" Padding="18,12">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="SyncCase"
+                               FontSize="18"
+                               FontWeight="Bold"
+                               Foreground="White" />
+                    <TextBlock Text="ポータブル双方向ファイル同期"
+                               FontSize="12"
+                               Foreground="#94A3B8"
+                               Margin="12,0,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <Button DockPanel.Dock="Right"
+                        Content="設定..."
+                        Command="{Binding OpenSettingsCommand}"
+                        Padding="14,6"
+                        Background="#1E293B"
+                        Foreground="White"
+                        BorderBrush="#334155" />
+            </DockPanel>
+        </Border>
+
+        <!-- メインコンテンツ -->
+        <Grid Grid.Row="1" Margin="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左ペイン: 同期ペア一覧 -->
+            <Border Grid.Column="0"
+                    Background="White"
+                    BorderBrush="#E2E8F0"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0"
+                               Text="同期ペア一覧"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="#0F172A"
+                               Margin="0,0,0,10" />
+
+                    <Button Grid.Row="1"
+                            Content="＋ 新しい同期ペアを追加"
+                            Command="{Binding AddPairCommand}"
+                            Padding="12,8"
+                            Margin="0,0,0,10"
+                            Background="#2563EB"
+                            Foreground="White"
+                            BorderBrush="#2563EB"
+                            FontWeight="SemiBold" />
+
+                    <ListBox Grid.Row="2"
+                             ItemsSource="{Binding SyncPairs}"
+                             SelectedItem="{Binding SelectedPair}"
+                             BorderBrush="#E2E8F0"
+                             BorderThickness="1"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4,6">
+                                    <TextBlock Text="{Binding PairTitle}"
+                                               FontWeight="SemiBold"
+                                               Foreground="#0F172A"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Folder1Path}"
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding Folder2Path}"
+                                               FontSize="11"
+                                               Foreground="#64748B"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding LastSyncedText}"
+                                               FontSize="10"
+                                               Foreground="#94A3B8"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Grid.Row="3"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Margin="0,10,0,0">
+                        <Button Content="編集..."
+                                Command="{Binding EditPairCommand}"
+                                Padding="14,6"
+                                Margin="0,0,8,0" />
+                        <Button Content="削除"
+                                Command="{Binding DeletePairCommand}"
+                                Padding="14,6"
+                                Foreground="#DC2626" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 右ペイン: ペア詳細と同期操作 -->
+            <Border Grid.Column="2"
+                    Background="White"
+                    BorderBrush="#E2E8F0"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="18">
+                <Grid>
+                    <!-- ペア未選択時 -->
+                    <StackPanel VerticalAlignment="Center"
+                                HorizontalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasSelectedPair}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="同期ペアが選択されていません"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="#475569"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="左側のリストからペアを選択するか、「＋ 新しい同期ペアを追加」を押してください。"
+                                   FontSize="13"
+                                   Foreground="#94A3B8"
+                                   Margin="0,8,0,0"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- ペア選択時 -->
+                    <Grid Visibility="{Binding HasSelectedPair, Converter={StaticResource BoolToVis}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- ペア詳細 -->
+                        <Border Grid.Row="0"
+                                Background="#F8FAFC"
+                                BorderBrush="#E2E8F0"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="14"
+                                Margin="0,0,0,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="28" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{Binding SelectedPair.Folder1DisplayName}"
+                                               FontWeight="Bold"
+                                               FontSize="14"
+                                               Foreground="#1E293B" />
+                                    <TextBlock Text="{Binding SelectedPair.Folder1Path}"
+                                               FontSize="12"
+                                               Foreground="#475569"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,4,0,0"
+                                                Visibility="{Binding ShowVolumeSerialNumber, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="S/N: " FontSize="11" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedPair.Folder1SerialText}" FontSize="11" FontFamily="Consolas" Foreground="#334155" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="1"
+                                           Text="⇄"
+                                           FontSize="18"
+                                           FontWeight="Bold"
+                                           Foreground="#64748B"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{Binding SelectedPair.Folder2DisplayName}"
+                                               FontWeight="Bold"
+                                               FontSize="14"
+                                               Foreground="#1E293B" />
+                                    <TextBlock Text="{Binding SelectedPair.Folder2Path}"
+                                               FontSize="12"
+                                               Foreground="#475569"
+                                               TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,4,0,0"
+                                                Visibility="{Binding ShowVolumeSerialNumber, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="S/N: " FontSize="11" Foreground="#64748B" />
+                                        <TextBlock Text="{Binding SelectedPair.Folder2SerialText}" FontSize="11" FontFamily="Consolas" Foreground="#334155" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- 同期アクションバー -->
+                        <Grid Grid.Row="1" Margin="0,0,0,12">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" LastChildFill="False">
+                                <Button DockPanel.Dock="Left"
+                                        Content="同期対象を確認"
+                                        Command="{Binding CheckSyncCommand}"
+                                        Padding="16,8"
+                                        Margin="0,0,10,0"
+                                        Background="#2563EB"
+                                        Foreground="White"
+                                        BorderBrush="#2563EB"
+                                        FontWeight="SemiBold" />
+                                <Button DockPanel.Dock="Left"
+                                        Content="同期実行"
+                                        IsEnabled="False"
+                                        Padding="16,8" />
+                                <TextBlock DockPanel.Dock="Right"
+                                           Text="※ 同期実行と右クリック操作は Step 3 で実装予定"
+                                           FontSize="11"
+                                           Foreground="#94A3B8"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="1"
+                                       Text="{Binding SummaryText}"
+                                       FontSize="12"
+                                       Margin="0,10,0,0"
+                                       TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#334155" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasConflicts}" Value="True">
+                                                <Setter Property="Foreground" Value="#DC2626" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+
+                        <!-- 同期リストエリア -->
+                        <DataGrid Grid.Row="2"
+                                  ItemsSource="{Binding SyncItems}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  SelectionMode="Single"
+                                  HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="#E2E8F0"
+                                  BorderBrush="#E2E8F0"
+                                  BorderThickness="1"
+                                  Background="White"
+                                  RowHeaderWidth="0">
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="Padding" Value="0,4" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsConflict}" Value="True">
+                                            <Setter Property="Background" Value="#FEE2E2" />
+                                            <Setter Property="Foreground" Value="#991B1B" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="場所"
+                                                    Binding="{Binding Location}"
+                                                    Width="130" />
+                                <DataGridTextColumn Header="ファイルパス"
+                                                    Binding="{Binding FilePath}"
+                                                    Width="*" />
+                                <DataGridTextColumn Header="操作"
+                                                    Binding="{Binding OperationText}"
+                                                    Width="190" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ステータスバー -->
+        <Border Grid.Row="2" Background="#E2E8F0" Padding="14,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding ConfigPathDisplay, StringFormat='設定ファイル: {0}'}"
+                           FontSize="11"
+                           Foreground="#64748B"
+                           Margin="12,0,0,0" />
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Foreground="#334155"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>
