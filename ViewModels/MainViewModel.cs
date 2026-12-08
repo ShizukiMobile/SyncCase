@@ -12,12 +12,18 @@ public sealed class MainViewModel : ObservableObject
 {
     private readonly ConfigService _configService;
     private readonly SnapshotService _snapshotService;
+    private readonly SyncExecutor _syncExecutor;
     private AppConfig _config;
     private SyncPairItemViewModel? _selectedPair;
     private string _statusMessage = "同期ペアを選択するか、「新しい同期ペアを追加」から作成してください。";
     private bool _isScanning;
+    private bool _isSyncing;
     private bool _hasScanned;
     private string _summaryText = "「同期対象を確認」をクリックすると、変更のあるファイルが一覧表示されます。";
+    private string? _resolvedFolder1Path;
+    private string? _resolvedFolder2Path;
+    private int _syncProgressValue;
+    private int _syncProgressMax = 1;
 
     public ObservableCollection<SyncPairItemViewModel> SyncPairs { get; } = [];
 
@@ -33,6 +39,7 @@ public sealed class MainViewModel : ObservableObject
                 EditPairCommand?.RaiseCanExecuteChanged();
                 DeletePairCommand?.RaiseCanExecuteChanged();
                 CheckSyncCommand?.RaiseCanExecuteChanged();
+                ExecuteSyncCommand?.RaiseCanExecuteChanged();
                 ClearScanPreview();
                 OnPropertyChanged(nameof(HasSelectedPair));
                 OnPropertyChanged(nameof(ShowVolumeSerialNumber));
@@ -54,19 +61,53 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _isScanning, value))
             {
                 CheckSyncCommand?.RaiseCanExecuteChanged();
+                ExecuteSyncCommand?.RaiseCanExecuteChanged();
             }
         }
+    }
+
+    public bool IsSyncing
+    {
+        get => _isSyncing;
+        private set
+        {
+            if (SetProperty(ref _isSyncing, value))
+            {
+                CheckSyncCommand?.RaiseCanExecuteChanged();
+                ExecuteSyncCommand?.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    public int SyncProgressValue
+    {
+        get => _syncProgressValue;
+        private set => SetProperty(ref _syncProgressValue, value);
+    }
+
+    public int SyncProgressMax
+    {
+        get => _syncProgressMax;
+        private set => SetProperty(ref _syncProgressMax, value);
     }
 
     public bool HasScanned
     {
         get => _hasScanned;
-        private set => SetProperty(ref _hasScanned, value);
+        private set
+        {
+            if (SetProperty(ref _hasScanned, value))
+            {
+                ExecuteSyncCommand?.RaiseCanExecuteChanged();
+            }
+        }
     }
 
     public int ConflictCount => SyncItems.Count(i => i.IsConflict);
 
     public bool HasConflicts => ConflictCount > 0;
+
+    public int ExecutableCount => SyncItems.Count(i => i.Model.Action != SyncActionType.Skip);
 
     public string SummaryText
     {
@@ -87,6 +128,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand DeletePairCommand { get; }
     public RelayCommand OpenSettingsCommand { get; }
     public RelayCommand CheckSyncCommand { get; }
+    public RelayCommand ExecuteSyncCommand { get; }
 
     /// <summary>
     /// UI 側からダイアログ表示を差し込むためのデリゲート。
@@ -96,18 +138,24 @@ public sealed class MainViewModel : ObservableObject
     public Func<SyncPairItemViewModel, bool>? ConfirmDeleteDialog { get; set; }
     public Action<int>? ShowConflictWarningDialog { get; set; }
     public Action<string, string>? ShowErrorDialog { get; set; }
+    public Action<string, string>? ShowInfoDialog { get; set; }
 
-    public MainViewModel(ConfigService? configService = null, SnapshotService? snapshotService = null)
+    public MainViewModel(
+        ConfigService? configService = null,
+        SnapshotService? snapshotService = null,
+        SyncExecutor? syncExecutor = null)
     {
         _configService = configService ?? new ConfigService();
         _snapshotService = snapshotService ?? new SnapshotService();
+        _syncExecutor = syncExecutor ?? new SyncExecutor();
         _config = _configService.Load();
 
         AddPairCommand = new RelayCommand(AddPair);
         EditPairCommand = new RelayCommand(EditSelectedPair, () => SelectedPair is not null);
         DeletePairCommand = new RelayCommand(DeleteSelectedPair, () => SelectedPair is not null);
         OpenSettingsCommand = new RelayCommand(OpenSettings);
-        CheckSyncCommand = new RelayCommand(() => _ = CheckSyncAsync(), () => SelectedPair is not null && !IsScanning);
+        CheckSyncCommand = new RelayCommand(() => _ = CheckSyncAsync(), () => SelectedPair is not null && !IsScanning && !IsSyncing);
+        ExecuteSyncCommand = new RelayCommand(() => _ = ExecuteSyncAsync(), CanExecuteSync);
 
         foreach (var pair in _config.SyncPairs)
         {
@@ -121,9 +169,32 @@ public sealed class MainViewModel : ObservableObject
     {
         SyncItems.Clear();
         HasScanned = false;
+        _resolvedFolder1Path = null;
+        _resolvedFolder2Path = null;
+        SyncProgressValue = 0;
+        SyncProgressMax = 1;
         SummaryText = "「同期対象を確認」をクリックすると、変更のあるファイルが一覧表示されます。";
         OnPropertyChanged(nameof(ConflictCount));
         OnPropertyChanged(nameof(HasConflicts));
+        OnPropertyChanged(nameof(ExecutableCount));
+        ExecuteSyncCommand?.RaiseCanExecuteChanged();
+    }
+
+    private bool CanExecuteSync()
+    {
+        return HasScanned &&
+               !IsScanning &&
+               !IsSyncing &&
+               !HasConflicts &&
+               ExecutableCount > 0 &&
+               !string.IsNullOrEmpty(_resolvedFolder1Path) &&
+               !string.IsNullOrEmpty(_resolvedFolder2Path);
+    }
+
+    public void ChangeItemAction(SyncPlanItemViewModel item, SyncActionType action)
+    {
+        item.SetAction(action);
+        UpdateSummary();
     }
 
     private async Task CheckSyncAsync()
@@ -176,6 +247,9 @@ public sealed class MainViewModel : ObservableObject
                 return;
             }
 
+            _resolvedFolder1Path = result.Resolved1;
+            _resolvedFolder2Path = result.Resolved2;
+
             foreach (var item in result.Plan!)
             {
                 SyncItems.Add(new SyncPlanItemViewModel(item, name1, name2));
@@ -210,10 +284,85 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    private async Task ExecuteSyncAsync()
+    {
+        if (!CanExecuteSync() || SelectedPair is null)
+        {
+            return;
+        }
+
+        var pairVm = SelectedPair;
+        var pair = pairVm.Model;
+        var folder1Root = _resolvedFolder1Path!;
+        var folder2Root = _resolvedFolder2Path!;
+        var plan = SyncItems.Select(i => i.Model).ToList();
+
+        IsSyncing = true;
+        SyncProgressValue = 0;
+        SyncProgressMax = Math.Max(1, ExecutableCount);
+        StatusMessage = $"「{pairVm.PairTitle}」を同期しています...";
+
+        var progress = new Progress<SyncProgress>(p =>
+        {
+            SyncProgressMax = Math.Max(1, p.Total);
+            SyncProgressValue = p.Completed;
+            StatusMessage = $"同期中 ({p.Completed}/{p.Total}): {p.CurrentRelativePath}";
+        });
+
+        try
+        {
+            var result = await Task.Run(() =>
+                _syncExecutor.Execute(pair.Id, folder1Root, folder2Root, plan, progress));
+
+            _snapshotService.Save(result.NextSnapshot);
+            pair.LastSyncedAt = DateTimeOffset.Now;
+            _configService.Save(_config);
+            pairVm.RefreshDisplay();
+
+            var skippedCount = plan.Count(i => i.Action == SyncActionType.Skip);
+            ClearScanPreview();
+
+            if (result.Errors.Count > 0)
+            {
+                StatusMessage = $"同期完了（一部エラーあり: 成功 {result.SucceededCount} 件 / エラー {result.Errors.Count} 件）";
+                SummaryText = $"同期完了: 成功 {result.SucceededCount} 件、エラー {result.Errors.Count} 件";
+                var errorDetail = string.Join(Environment.NewLine, result.Errors.Take(10));
+                if (result.Errors.Count > 10)
+                {
+                    errorDetail += $"{Environment.NewLine}...他 {result.Errors.Count - 10} 件";
+                }
+                ShowErrorDialog?.Invoke("同期中に一部のファイルでエラーが発生しました", errorDetail);
+            }
+            else
+            {
+                StatusMessage = $"同期完了: {result.SucceededCount} 件のファイルを同期しました。";
+                SummaryText = skippedCount > 0
+                    ? $"同期が完了しました（同期: {result.SucceededCount} 件、スキップ: {skippedCount} 件）。"
+                    : $"同期が完了しました（{result.SucceededCount} 件）。";
+                ShowInfoDialog?.Invoke(
+                    "同期完了",
+                    skippedCount > 0
+                        ? $"{result.SucceededCount} 件のファイルを同期しました（{skippedCount} 件はスキップされました）。"
+                        : $"{result.SucceededCount} 件のファイルを同期しました。");
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "同期処理に失敗しました。";
+            ShowErrorDialog?.Invoke("同期エラー", ex.Message);
+        }
+        finally
+        {
+            IsSyncing = false;
+        }
+    }
+
     private void UpdateSummary()
     {
         OnPropertyChanged(nameof(ConflictCount));
         OnPropertyChanged(nameof(HasConflicts));
+        OnPropertyChanged(nameof(ExecutableCount));
+        ExecuteSyncCommand?.RaiseCanExecuteChanged();
 
         if (SyncItems.Count == 0)
         {
@@ -221,11 +370,18 @@ public sealed class MainViewModel : ObservableObject
         }
         else if (HasConflicts)
         {
-            SummaryText = $"変更対象: {SyncItems.Count} 件（うち競合: {ConflictCount} 件） — 競合を解決するまで同期を実行できません。";
+            SummaryText = $"変更対象: {SyncItems.Count} 件（うち競合: {ConflictCount} 件） — 競合行を右クリックして操作を選択するまで同期を実行できません。";
+        }
+        else if (ExecutableCount == 0)
+        {
+            SummaryText = $"変更対象: {SyncItems.Count} 件（すべてスキップ指定のため実行対象なし）";
         }
         else
         {
-            SummaryText = $"変更対象: {SyncItems.Count} 件（競合なし）";
+            var skipCount = SyncItems.Count - ExecutableCount;
+            SummaryText = skipCount > 0
+                ? $"変更対象: {SyncItems.Count} 件（同期: {ExecutableCount} 件、スキップ: {skipCount} 件）"
+                : $"変更対象: {SyncItems.Count} 件（競合なし）";
         }
     }
 

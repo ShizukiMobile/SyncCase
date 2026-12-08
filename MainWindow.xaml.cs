@@ -1,4 +1,7 @@
 ﻿using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using SyncCase.Models;
 using SyncCase.ViewModels;
 using SyncCase.Views;
@@ -7,20 +10,23 @@ namespace SyncCase;
 
 public partial class MainWindow : Window
 {
+    private readonly MainViewModel _viewModel;
+
     public MainWindow()
     {
         InitializeComponent();
 
-        var viewModel = new MainViewModel
+        _viewModel = new MainViewModel
         {
             ShowPairEditorDialog = ShowPairEditor,
             ShowSettingsDialog = ShowSettings,
             ConfirmDeleteDialog = ConfirmDelete,
             ShowConflictWarningDialog = ShowConflictWarning,
-            ShowErrorDialog = ShowError
+            ShowErrorDialog = ShowError,
+            ShowInfoDialog = ShowInfo
         };
 
-        DataContext = viewModel;
+        DataContext = _viewModel;
     }
 
     private SyncPair? ShowPairEditor(AppSettings settings, SyncPair? existingPair)
@@ -65,8 +71,8 @@ public partial class MainWindow : Window
         MessageBox.Show(
             this,
             $"両方のフォルダで編集内容が競合しているファイルが {conflictCount} 件あります。\n" +
-            "競合するファイルがある状態では同期を実行できません。\n" +
-            "（Step 3 実装後は、一覧の該当行を右クリックしてどちらを優先するか選択できるようになります。）",
+            "競合するファイルがある状態では同期を実行できません。\n\n" +
+            "一覧の該当行を右クリックして、どちらを保持するか（またはスキップするか）を選択してください。",
             "ファイルの競合が検出されました",
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
@@ -80,5 +86,54 @@ public partial class MainWindow : Window
             title,
             MessageBoxButton.OK,
             MessageBoxImage.Error);
+    }
+
+    private void ShowInfo(string title, string message)
+    {
+        MessageBox.Show(
+            this,
+            message,
+            title,
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
+    }
+
+    private void SyncPlanGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var hit = e.OriginalSource as DependencyObject;
+        while (hit is not null && hit is not DataGridRow)
+        {
+            hit = VisualTreeHelper.GetParent(hit);
+        }
+
+        if (hit is DataGridRow row)
+        {
+            row.IsSelected = true;
+            row.Focus();
+        }
+    }
+
+    private void SyncPlanGrid_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (SyncPlanGrid.SelectedItem is not SyncPlanItemViewModel item || SyncPlanGrid.ContextMenu is null)
+        {
+            e.Handled = true;
+            return;
+        }
+
+        var menu = SyncPlanGrid.ContextMenu;
+        menu.Items.Clear();
+
+        foreach (var choice in item.GetAvailableChoices())
+        {
+            var menuItem = new MenuItem
+            {
+                Header = choice.Label,
+                IsCheckable = true,
+                IsChecked = choice.Action == item.Model.Action
+            };
+            menuItem.Click += (_, _) => _viewModel.ChangeItemAction(item, choice.Action);
+            menu.Items.Add(menuItem);
+        }
     }
 }

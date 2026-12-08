@@ -256,13 +256,48 @@
                                         FontWeight="SemiBold" />
                                 <Button DockPanel.Dock="Left"
                                         Content="同期実行"
-                                        IsEnabled="False"
-                                        Padding="16,8" />
+                                        Command="{Binding ExecuteSyncCommand}"
+                                        Padding="16,8"
+                                        FontWeight="SemiBold">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Background" Value="#059669" />
+                                            <Setter Property="Foreground" Value="White" />
+                                            <Setter Property="BorderBrush" Value="#059669" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter Property="Background" Value="#E2E8F0" />
+                                                    <Setter Property="Foreground" Value="#94A3B8" />
+                                                    <Setter Property="BorderBrush" Value="#CBD5E1" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <ProgressBar DockPanel.Dock="Right"
+                                             Width="180"
+                                             Height="14"
+                                             Minimum="0"
+                                             Maximum="{Binding SyncProgressMax, Mode=OneWay}"
+                                             Value="{Binding SyncProgressValue, Mode=OneWay}"
+                                             VerticalAlignment="Center"
+                                             Visibility="{Binding IsSyncing, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock DockPanel.Dock="Right"
-                                           Text="※ 同期実行と右クリック操作は Step 3 で実装予定"
+                                           Text="※ 行を右クリックして操作を変更できます"
                                            FontSize="11"
-                                           Foreground="#94A3B8"
-                                           VerticalAlignment="Center" />
+                                           Foreground="#64748B"
+                                           VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSyncing}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </DockPanel>
 
                             <TextBlock Grid.Row="1"
@@ -285,7 +320,8 @@
                         </Grid>
 
                         <!-- 同期リストエリア -->
-                        <DataGrid Grid.Row="2"
+                        <DataGrid x:Name="SyncPlanGrid"
+                                  Grid.Row="2"
                                   ItemsSource="{Binding SyncItems}"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True"
@@ -298,7 +334,12 @@
                                   BorderBrush="#E2E8F0"
                                   BorderThickness="1"
                                   Background="White"
-                                  RowHeaderWidth="0">
+                                  RowHeaderWidth="0"
+                                  PreviewMouseRightButtonDown="SyncPlanGrid_PreviewMouseRightButtonDown"
+                                  ContextMenuOpening="SyncPlanGrid_ContextMenuOpening">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu />
+                            </DataGrid.ContextMenu>
                             <DataGrid.RowStyle>
                                 <Style TargetType="DataGridRow">
                                     <Setter Property="Padding" Value="0,4" />
@@ -307,6 +348,9 @@
                                             <Setter Property="Background" Value="#FEE2E2" />
                                             <Setter Property="Foreground" Value="#991B1B" />
                                             <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Model.Action}" Value="Skip">
+                                            <Setter Property="Foreground" Value="#94A3B8" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
