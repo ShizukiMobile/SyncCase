@@ -10,7 +10,6 @@ namespace SyncCase.ViewModels;
 /// </summary>
 public sealed class PairEditorViewModel : ObservableObject
 {
-    private readonly AppSettings _settings;
     private string _folder1Path = string.Empty;
     private string _folder1CustomName = string.Empty;
     private string? _folder1Serial;
@@ -112,7 +111,6 @@ public sealed class PairEditorViewModel : ObservableObject
 
     public PairEditorViewModel(AppSettings settings, SyncPair? existingPair = null)
     {
-        _settings = settings;
         ShowVolumeSerialNumber = settings.ShowVolumeSerialNumber;
         IsEditMode = existingPair is not null;
 
@@ -202,13 +200,13 @@ public sealed class PairEditorViewModel : ObservableObject
         pair.Folder1 = new SyncFolderEndpoint
         {
             Path = path1,
-            CustomName = FolderDisplayHelper.ResolveNameOnSave(Folder1CustomName, path1, 1, _settings),
+            CustomName = FolderDisplayHelper.ResolveNameOnSave(Folder1CustomName, path1, 1),
             VolumeSerialNumber = VolumeInfoService.GetVolumeSerialNumber(path1)
         };
         pair.Folder2 = new SyncFolderEndpoint
         {
             Path = path2,
-            CustomName = FolderDisplayHelper.ResolveNameOnSave(Folder2CustomName, path2, 2, _settings),
+            CustomName = FolderDisplayHelper.ResolveNameOnSave(Folder2CustomName, path2, 2),
             VolumeSerialNumber = VolumeInfoService.GetVolumeSerialNumber(path2)
         };
         return pair;

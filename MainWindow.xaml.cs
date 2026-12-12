@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System.Diagnostics;
+using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -124,6 +126,22 @@ public partial class MainWindow : Window
         var menu = SyncPlanGrid.ContextMenu;
         menu.Items.Clear();
 
+        // 1. ファイルを開く
+        menu.Items.Add(CreateOpenFileMenuItem(item.Folder1DisplayName, item.Folder1FilePath));
+        menu.Items.Add(CreateOpenFileMenuItem(item.Folder2DisplayName, item.Folder2FilePath));
+
+        menu.Items.Add(new Separator());
+
+        // 2. ファイルの場所を開く
+        menu.Items.Add(CreateOpenLocationMenuItem(
+            item.Folder1DisplayName, item.Folder1FilePath, item.Folder1RootPath, item.Model.RelativePath));
+        menu.Items.Add(CreateOpenLocationMenuItem(
+            item.Folder2DisplayName, item.Folder2FilePath, item.Folder2RootPath, item.Model.RelativePath));
+
+        menu.Items.Add(new Separator());
+
+        // 3. 操作を変更
+        var changeActionMenu = new MenuItem { Header = "操作を変更" };
         foreach (var choice in item.GetAvailableChoices())
         {
             var menuItem = new MenuItem
@@ -133,7 +151,114 @@ public partial class MainWindow : Window
                 IsChecked = choice.Action == item.Model.Action
             };
             menuItem.Click += (_, _) => _viewModel.ChangeItemAction(item, choice.Action);
-            menu.Items.Add(menuItem);
+            changeActionMenu.Items.Add(menuItem);
         }
+        menu.Items.Add(changeActionMenu);
+    }
+
+    private MenuItem CreateOpenFileMenuItem(string folderName, string? filePath)
+    {
+        var exists = !string.IsNullOrEmpty(filePath) && File.Exists(filePath);
+        var menuItem = new MenuItem
+        {
+            Header = $"「{folderName}」のファイルを開く",
+            IsEnabled = exists
+        };
+
+        if (exists)
+        {
+            menuItem.Click += (_, _) => OpenFileWithDefaultApp(filePath!);
+        }
+
+        return menuItem;
+    }
+
+    private MenuItem CreateOpenLocationMenuItem(
+        string folderName,
+        string? filePath,
+        string rootPath,
+        string relativePath)
+    {
+        var menuItem = new MenuItem
+        {
+            Header = $"エクスプローラーで「{folderName}」を開く"
+        };
+        menuItem.Click += (_, _) => OpenLocationInExplorer(filePath, rootPath, relativePath);
+        return menuItem;
+    }
+
+    private void OpenFileWithDefaultApp(string filePath)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(filePath)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            ShowError("ファイルを開けません", ex.Message);
+        }
+    }
+
+    private void OpenLocationInExplorer(string? filePath, string rootPath, string relativePath)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"")
+                {
+                    UseShellExecute = true
+                });
+                return;
+            }
+
+            var targetDir = ResolveExistingDirectory(rootPath, relativePath);
+            if (targetDir is not null)
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"\"{targetDir}\"")
+                {
+                    UseShellExecute = true
+                });
+                return;
+            }
+
+            ShowError("フォルダを開けません", "対象のフォルダが見つかりませんでした。");
+        }
+        catch (Exception ex)
+        {
+            ShowError("エクスプローラーを起動できません", ex.Message);
+        }
+    }
+
+    private static string? ResolveExistingDirectory(string rootPath, string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(rootPath))
+        {
+            return null;
+        }
+
+        var candidate = Path.GetDirectoryName(Path.Combine(rootPath, relativePath));
+        while (!string.IsNullOrEmpty(candidate))
+        {
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            if (string.Equals(
+                    Path.TrimEndingDirectorySeparator(candidate),
+                    Path.TrimEndingDirectorySeparator(rootPath),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+
+            candidate = Path.GetDirectoryName(candidate);
+        }
+
+        return Directory.Exists(rootPath) ? rootPath : null;
     }
 }

@@ -9,17 +9,16 @@ namespace SyncCase.Services;
 public static class FolderDisplayHelper
 {
     /// <summary>
-    /// ペア保存時に空欄の表示名を現在の設定に従って確定する。
+    /// ペア保存時に空欄の表示名を、指定したフォルダ名から確定する。
     /// </summary>
-    public static string ResolveNameOnSave(string customName, string folderPath, int slotNumber, AppSettings settings)
+    public static string ResolveNameOnSave(string customName, string folderPath, int slotNumber)
     {
         if (!string.IsNullOrWhiteSpace(customName))
         {
             return customName.Trim();
         }
 
-        if (settings.EmptyFolderNameMode == EmptyFolderNameMode.DirectoryName &&
-            !string.IsNullOrWhiteSpace(folderPath))
+        if (!string.IsNullOrWhiteSpace(folderPath))
         {
             var trimmed = Path.TrimEndingDirectorySeparator(folderPath.Trim());
             var dirName = Path.GetFileName(trimmed);
@@ -38,7 +37,7 @@ public static class FolderDisplayHelper
     }
 
     /// <summary>
-    /// 画面表示用のフォルダ名を返す（既存ペアが設定変更の影響を受けないよう、設定には依存しない）。
+    /// 画面表示用のフォルダ名を返す。
     /// </summary>
     public static string ResolveDisplayName(SyncFolderEndpoint endpoint, int slotNumber)
     {

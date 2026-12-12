@@ -252,7 +252,12 @@ public sealed class MainViewModel : ObservableObject
 
             foreach (var item in result.Plan!)
             {
-                SyncItems.Add(new SyncPlanItemViewModel(item, name1, name2));
+                SyncItems.Add(new SyncPlanItemViewModel(
+                    item,
+                    name1,
+                    name2,
+                    result.Resolved1 ?? string.Empty,
+                    result.Resolved2 ?? string.Empty));
             }
 
             HasScanned = true;

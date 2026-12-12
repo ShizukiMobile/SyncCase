@@ -12,15 +12,31 @@ public sealed class SyncPlanItemViewModel : ObservableObject
 {
     private readonly string _folder1Name;
     private readonly string _folder2Name;
+    private readonly string _folder1RootPath;
+    private readonly string _folder2RootPath;
 
     public SyncPlanItem Model { get; }
 
-    public SyncPlanItemViewModel(SyncPlanItem model, string folder1Name, string folder2Name)
+    public SyncPlanItemViewModel(
+        SyncPlanItem model,
+        string folder1Name,
+        string folder2Name,
+        string folder1RootPath = "",
+        string folder2RootPath = "")
     {
         Model = model;
         _folder1Name = folder1Name;
         _folder2Name = folder2Name;
+        _folder1RootPath = folder1RootPath;
+        _folder2RootPath = folder2RootPath;
     }
+
+    public string Folder1DisplayName => _folder1Name;
+    public string Folder2DisplayName => _folder2Name;
+    public string? Folder1FilePath => Model.Folder1File?.FullPath;
+    public string? Folder2FilePath => Model.Folder2File?.FullPath;
+    public string Folder1RootPath => _folder1RootPath;
+    public string Folder2RootPath => _folder2RootPath;
 
     public bool IsConflict => Model.IsConflict;
 
@@ -61,6 +77,58 @@ public sealed class SyncPlanItemViewModel : ObservableObject
         SyncActionType.Skip => "スキップ（今回は変更しない）",
         _ => string.Empty
     };
+
+    public string OperationCategory => Model.Action switch
+    {
+        SyncActionType.AddToFolder1 or SyncActionType.AddToFolder2 => "Add",
+        SyncActionType.OverwriteFolder1WithFolder2 or SyncActionType.OverwriteFolder2WithFolder1 => "Overwrite",
+        SyncActionType.DeleteFromFolder1 or SyncActionType.DeleteFromFolder2 => "Delete",
+        SyncActionType.Conflict => "Conflict",
+        SyncActionType.Skip => "Skip",
+        _ => string.Empty
+    };
+
+    public string ConflictDetailText
+    {
+        get
+        {
+            if (!IsConflict)
+            {
+                return string.Empty;
+            }
+
+            var part1 = FormatEndpointDetail(_folder1Name, Model.Folder1File);
+            var part2 = FormatEndpointDetail(_folder2Name, Model.Folder2File);
+            return $"{part1}   |   {part2}";
+        }
+    }
+
+    private static string FormatEndpointDetail(string folderName, ScannedFileInfo? file)
+    {
+        if (file is null)
+        {
+            return $"{folderName}: （削除済み）";
+        }
+
+        var localTime = file.LastWriteTimeUtc.ToLocalTime();
+        return $"{folderName}: {localTime:yyyy/MM/dd HH:mm:ss} ({FormatFileSize(file.Size)})";
+    }
+
+    private static string FormatFileSize(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double value = bytes;
+        var unitIndex = 0;
+        while (value >= 1024 && unitIndex < units.Length - 1)
+        {
+            value /= 1024;
+            unitIndex++;
+        }
+
+        return unitIndex == 0
+            ? $"{bytes} B"
+            : $"{value:0.#} {units[unitIndex]}";
+    }
 
     public IReadOnlyList<SyncActionChoice> GetAvailableChoices()
     {
@@ -112,5 +180,7 @@ public sealed class SyncPlanItemViewModel : ObservableObject
         OnPropertyChanged(nameof(Location));
         OnPropertyChanged(nameof(FilePath));
         OnPropertyChanged(nameof(OperationText));
+        OnPropertyChanged(nameof(OperationCategory));
+        OnPropertyChanged(nameof(ConflictDetailText));
     }
 }
