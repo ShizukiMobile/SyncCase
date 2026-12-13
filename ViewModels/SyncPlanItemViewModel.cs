@@ -57,9 +57,23 @@ public sealed class SyncPlanItemViewModel : ObservableObject
         ? $"{file.LastWriteTimeUtc.ToLocalTime():yyyy/MM/dd HH:mm:ss}"
         : "-";
 
+    public DateTime TargetLastWriteTimeSortKey => TargetFile?.LastWriteTimeUtc ?? DateTime.MinValue;
+
     public string TargetFileSizeText => TargetFile is { } file
         ? FormatFileSize(file.Size)
         : "-";
+
+    public long TargetFileSizeSortKey => TargetFile?.Size ?? -1;
+
+    public int OperationSeverity => Model.Action switch
+    {
+        SyncActionType.Conflict => 5,
+        SyncActionType.DeleteFromFolder1 or SyncActionType.DeleteFromFolder2 => 4,
+        SyncActionType.OverwriteFolder1WithFolder2 or SyncActionType.OverwriteFolder2WithFolder1 => 3,
+        SyncActionType.AddToFolder1 or SyncActionType.AddToFolder2 => 2,
+        SyncActionType.Skip => 1,
+        _ => 0
+    };
 
     public string OperationText => Model.Action switch
     {
@@ -175,9 +189,12 @@ public sealed class SyncPlanItemViewModel : ObservableObject
         OnPropertyChanged(nameof(IsConflict));
         OnPropertyChanged(nameof(RelativePath));
         OnPropertyChanged(nameof(TargetLastWriteTimeText));
+        OnPropertyChanged(nameof(TargetLastWriteTimeSortKey));
         OnPropertyChanged(nameof(TargetFileSizeText));
+        OnPropertyChanged(nameof(TargetFileSizeSortKey));
         OnPropertyChanged(nameof(OperationText));
         OnPropertyChanged(nameof(OperationCategory));
+        OnPropertyChanged(nameof(OperationSeverity));
         OnPropertyChanged(nameof(ConflictDetailText));
     }
 }

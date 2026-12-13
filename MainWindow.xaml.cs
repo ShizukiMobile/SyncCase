@@ -1,7 +1,9 @@
-﻿using System.Diagnostics;
+﻿using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using SyncCase.Models;
@@ -58,46 +60,33 @@ public partial class MainWindow : Window
 
     private bool ConfirmDelete(SyncPairItemViewModel pair)
     {
-        var result = MessageBox.Show(
+        return ModernMessageWindow.ShowConfirm(
             this,
-            $"同期ペア「{pair.PairTitle}」を削除しますか？\n（フォルダ内のファイル自体は削除されません）",
             "同期ペアの削除",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-
-        return result == MessageBoxResult.Yes;
+            $"同期ペア「{pair.PairTitle}」を削除しますか？\n（フォルダ内のファイル自体は削除されません）",
+            confirmButtonText: "削除する",
+            cancelButtonText: "キャンセル",
+            isDanger: true);
     }
 
     private void ShowConflictWarning(int conflictCount)
     {
-        MessageBox.Show(
+        ModernMessageWindow.ShowWarning(
             this,
+            "ファイルの競合が検出されました",
             $"両方のフォルダで編集内容が競合しているファイルが {conflictCount} 件あります。\n" +
             "競合するファイルがある状態では同期を実行できません。\n\n" +
-            "一覧の該当行を右クリックして、どちらを保持するか（またはスキップするか）を選択してください。",
-            "ファイルの競合が検出されました",
-            MessageBoxButton.OK,
-            MessageBoxImage.Warning);
+            "一覧の該当行を右クリックして、「操作を変更」からどちらを保持するか（またはスキップするか）を選択してください。");
     }
 
     private void ShowError(string title, string message)
     {
-        MessageBox.Show(
-            this,
-            message,
-            title,
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        ModernMessageWindow.ShowError(this, title, message);
     }
 
     private void ShowInfo(string title, string message)
     {
-        MessageBox.Show(
-            this,
-            message,
-            title,
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        ModernMessageWindow.ShowInfo(this, title, message);
     }
 
     private void SyncPlanGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
@@ -260,5 +249,35 @@ public partial class MainWindow : Window
         }
 
         return Directory.Exists(rootPath) ? rootPath : null;
+    }
+
+    private void SyncPlanGrid_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.Column.SortMemberPath))
+        {
+            return;
+        }
+
+        e.Handled = true;
+
+        var nextDirection = e.Column.SortDirection == ListSortDirection.Descending
+            ? ListSortDirection.Ascending
+            : ListSortDirection.Descending;
+
+        foreach (var column in SyncPlanGrid.Columns)
+        {
+            column.SortDirection = null;
+        }
+
+        e.Column.SortDirection = nextDirection;
+
+        var view = CollectionViewSource.GetDefaultView(SyncPlanGrid.ItemsSource);
+        if (view is null)
+        {
+            return;
+        }
+
+        view.SortDescriptions.Clear();
+        view.SortDescriptions.Add(new SortDescription(e.Column.SortMemberPath, nextDirection));
     }
 }

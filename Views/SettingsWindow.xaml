@@ -2,37 +2,40 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="設定"
-        Width="460"
+        Width="480"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="#F8FAFC">
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Background="#F1F5F9">
     <Border Padding="20">
         <StackPanel>
             <TextBlock Text="アプリケーション設定"
                        FontSize="18"
-                       FontWeight="SemiBold"
+                       FontWeight="Bold"
                        Foreground="#0F172A"
                        Margin="0,0,0,14" />
 
             <Border Background="White"
                     BorderBrush="#E2E8F0"
                     BorderThickness="1"
-                    CornerRadius="6"
-                    Padding="14"
+                    CornerRadius="8"
+                    Padding="16"
                     Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="詳細表示"
+                               FontSize="14"
                                FontWeight="SemiBold"
-                               Foreground="#1E293B"
-                               Margin="0,0,0,10" />
+                               Foreground="#0F172A"
+                               Margin="0,0,0,12" />
 
                     <CheckBox Content="ドライブのボリュームシリアル番号を表示する"
                               IsChecked="{Binding ShowVolumeSerialNumber}" />
                     <TextBlock Text="※ 内部ではUSB等の識別にボリュームシリアル番号を使用します。通常は非表示です。"
                                FontSize="11"
                                Foreground="#64748B"
-                               Margin="22,6,0,0"
+                               Margin="26,6,0,0"
                                TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
@@ -44,11 +47,9 @@
                         Margin="0,0,8,0" />
                 <Button Content="保存"
                         Command="{Binding SaveCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}"
                         IsDefault="True"
-                        Padding="22,7"
-                        Background="#2563EB"
-                        Foreground="White"
-                        BorderBrush="#2563EB" />
+                        Padding="22,7" />
             </StackPanel>
         </StackPanel>
     </Border>
