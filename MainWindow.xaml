@@ -455,23 +455,13 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="場所"
-                                                Binding="{Binding Location}"
-                                                Width="130">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="VerticalAlignment" Value="Center" />
-                                        <Setter Property="Padding" Value="10,0" />
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTemplateColumn Header="ファイルパス" Width="*">
+                            <DataGridTemplateColumn Header="ファイルの場所" Width="*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="10,6" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding FilePath}"
+                                            <TextBlock Text="{Binding RelativePath}"
                                                        TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding FilePath}" />
+                                                       ToolTip="{Binding RelativePath}" />
                                             <TextBlock Text="{Binding ConflictDetailText}"
                                                        Visibility="{Binding IsConflict, Converter={StaticResource BoolToVis}}"
                                                        FontSize="11"
@@ -484,7 +474,30 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="操作" Width="210">
+                            <DataGridTextColumn Header="更新日時"
+                                                Binding="{Binding TargetLastWriteTimeText}"
+                                                Width="155">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                        <Setter Property="Padding" Value="10,0" />
+                                        <Setter Property="FontFamily" Value="Consolas" />
+                                        <Setter Property="FontSize" Value="12" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="ファイルサイズ"
+                                                Binding="{Binding TargetFileSizeText}"
+                                                Width="105">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Setter Property="Padding" Value="10,0" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTemplateColumn Header="操作" Width="230">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border CornerRadius="11"

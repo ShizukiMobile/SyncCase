@@ -40,39 +40,35 @@ public sealed class SyncPlanItemViewModel : ObservableObject
 
     public bool IsConflict => Model.IsConflict;
 
-    public string Location => Model.Action switch
+    public string RelativePath => Model.RelativePath;
+
+    private ScannedFileInfo? TargetFile => Model.Action switch
     {
-        SyncActionType.AddToFolder2 => _folder1Name,
-        SyncActionType.OverwriteFolder1WithFolder2 => _folder1Name,
-        SyncActionType.DeleteFromFolder1 => _folder1Name,
-        SyncActionType.AddToFolder1 => _folder2Name,
-        SyncActionType.OverwriteFolder2WithFolder1 => _folder2Name,
-        SyncActionType.DeleteFromFolder2 => _folder2Name,
-        SyncActionType.Conflict => "両方 (競合)",
-        SyncActionType.Skip => "-",
-        _ => string.Empty
+        SyncActionType.AddToFolder2 => Model.Folder1File,
+        SyncActionType.OverwriteFolder2WithFolder1 => Model.Folder1File,
+        SyncActionType.DeleteFromFolder1 => Model.Folder1File,
+        SyncActionType.AddToFolder1 => Model.Folder2File,
+        SyncActionType.OverwriteFolder1WithFolder2 => Model.Folder2File,
+        SyncActionType.DeleteFromFolder2 => Model.Folder2File,
+        _ => null
     };
 
-    public string FilePath => Model.Action switch
-    {
-        SyncActionType.AddToFolder2 => Model.Folder1File?.FullPath ?? Model.RelativePath,
-        SyncActionType.OverwriteFolder1WithFolder2 => Model.Folder1File?.FullPath ?? Model.RelativePath,
-        SyncActionType.DeleteFromFolder1 => Model.Folder1File?.FullPath ?? Model.RelativePath,
-        SyncActionType.AddToFolder1 => Model.Folder2File?.FullPath ?? Model.RelativePath,
-        SyncActionType.OverwriteFolder2WithFolder1 => Model.Folder2File?.FullPath ?? Model.RelativePath,
-        SyncActionType.DeleteFromFolder2 => Model.Folder2File?.FullPath ?? Model.RelativePath,
-        SyncActionType.Conflict => Model.RelativePath,
-        _ => Model.Folder1File?.FullPath ?? Model.Folder2File?.FullPath ?? Model.RelativePath
-    };
+    public string TargetLastWriteTimeText => TargetFile is { } file
+        ? $"{file.LastWriteTimeUtc.ToLocalTime():yyyy/MM/dd HH:mm:ss}"
+        : "-";
+
+    public string TargetFileSizeText => TargetFile is { } file
+        ? FormatFileSize(file.Size)
+        : "-";
 
     public string OperationText => Model.Action switch
     {
         SyncActionType.AddToFolder2 => $"{_folder2Name}に追加",
         SyncActionType.AddToFolder1 => $"{_folder1Name}に追加",
-        SyncActionType.OverwriteFolder1WithFolder2 => $"{_folder2Name}で上書き",
-        SyncActionType.OverwriteFolder2WithFolder1 => $"{_folder1Name}で上書き",
-        SyncActionType.DeleteFromFolder1 => "削除（ごみ箱）",
-        SyncActionType.DeleteFromFolder2 => "削除（ごみ箱）",
+        SyncActionType.OverwriteFolder1WithFolder2 => $"{_folder1Name}を{_folder2Name}で上書き",
+        SyncActionType.OverwriteFolder2WithFolder1 => $"{_folder2Name}を{_folder1Name}で上書き",
+        SyncActionType.DeleteFromFolder1 => $"{_folder1Name}から削除",
+        SyncActionType.DeleteFromFolder2 => $"{_folder2Name}から削除",
         SyncActionType.Conflict => "競合（解決が必要）",
         SyncActionType.Skip => "スキップ（今回は変更しない）",
         _ => string.Empty
@@ -177,8 +173,9 @@ public sealed class SyncPlanItemViewModel : ObservableObject
     public void Refresh()
     {
         OnPropertyChanged(nameof(IsConflict));
-        OnPropertyChanged(nameof(Location));
-        OnPropertyChanged(nameof(FilePath));
+        OnPropertyChanged(nameof(RelativePath));
+        OnPropertyChanged(nameof(TargetLastWriteTimeText));
+        OnPropertyChanged(nameof(TargetFileSizeText));
         OnPropertyChanged(nameof(OperationText));
         OnPropertyChanged(nameof(OperationCategory));
         OnPropertyChanged(nameof(ConflictDetailText));
