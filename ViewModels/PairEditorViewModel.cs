@@ -196,17 +196,22 @@ public sealed class PairEditorViewModel : ObservableObject
         var pair = existing ?? new SyncPair();
         var path1 = Folder1Path.Trim();
         var path2 = Folder2Path.Trim();
+        var (name1, name2) = FolderDisplayHelper.ResolvePairNamesOnSave(
+            Folder1CustomName,
+            path1,
+            Folder2CustomName,
+            path2);
 
         pair.Folder1 = new SyncFolderEndpoint
         {
             Path = path1,
-            CustomName = FolderDisplayHelper.ResolveNameOnSave(Folder1CustomName, path1, 1),
+            CustomName = name1,
             VolumeSerialNumber = VolumeInfoService.GetVolumeSerialNumber(path1)
         };
         pair.Folder2 = new SyncFolderEndpoint
         {
             Path = path2,
-            CustomName = FolderDisplayHelper.ResolveNameOnSave(Folder2CustomName, path2, 2),
+            CustomName = name2,
             VolumeSerialNumber = VolumeInfoService.GetVolumeSerialNumber(path2)
         };
         return pair;
