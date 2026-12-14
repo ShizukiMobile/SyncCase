@@ -3,50 +3,34 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:infra="clr-namespace:SyncCase.Infrastructure"
         mc:Ignorable="d"
-        Title="SyncCase - フォルダ双方向同期"
+        Title="SyncCase"
         Height="640"
         Width="1040"
         MinHeight="500"
         MinWidth="820"
         WindowStartupLocation="CenterScreen"
-        Background="#F1F5F9">
+        Background="#F1F5F9"
+        infra:WindowTitleBarHelper.CaptionColor="#F1F5F9">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Window.Resources>
 
     <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="35*"/>
+            <ColumnDefinition Width="25*"/>
+            <ColumnDefinition Width="16*"/>
+            <ColumnDefinition Width="964*"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ヘッダー -->
-        <Border Grid.Row="0" Background="#0F172A" Padding="18,12">
-            <DockPanel LastChildFill="False">
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <TextBlock Text="SyncCase"
-                               FontSize="18"
-                               FontWeight="Bold"
-                               Foreground="White" />
-                    <TextBlock Text="ポータブル双方向ファイル同期"
-                               FontSize="12"
-                               Foreground="#94A3B8"
-                               Margin="12,0,0,0"
-                               VerticalAlignment="Center" />
-                </StackPanel>
-
-                <Button DockPanel.Dock="Right"
-                        Content="設定..."
-                        Command="{Binding OpenSettingsCommand}"
-                        Style="{StaticResource HeaderButtonStyle}"
-                        Padding="14,6" />
-            </DockPanel>
-        </Border>
-
         <!-- メインコンテンツ（上下分割） -->
-        <Grid Grid.Row="1" Margin="16">
+        <Grid Grid.Row="0" Margin="16,16,16,16" Grid.ColumnSpan="4">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="12" />
@@ -92,7 +76,7 @@
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                             <Button Content="＋ 新しい同期ペアを追加"
                                     Command="{Binding AddPairCommand}"
-                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Style="{StaticResource SoftPrimaryButtonStyle}"
                                     Padding="14,7"
                                     Margin="0,0,8,0" />
                             <Button Content="編集..."
@@ -103,6 +87,23 @@
                                     Command="{Binding DeletePairCommand}"
                                     Style="{StaticResource DangerButtonStyle}"
                                     Padding="14,7" />
+                            <Border Width="1"
+                                    Background="#E2E8F0"
+                                    Margin="10,4" />
+                            <Button Command="{Binding OpenSettingsCommand}"
+                                    Padding="12,7"
+                                    ToolTip="アプリケーション設定">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="14"
+                                          Height="14"
+                                          Stretch="Uniform"
+                                          Fill="#475569"
+                                          Margin="0,0,6,0"
+                                          VerticalAlignment="Center"
+                                          Data="M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.67 19.18,11.36 19.13,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.33 18.99,5.26 18.77,5.33 L16.38,6.29 C15.88,5.91 15.35,5.59 14.76,5.35 L14.4,2.81 C14.36,2.57 14.16,2.4 13.92,2.4 L10.08,2.4 C9.84,2.4 9.65,2.57 9.61,2.81 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 C5.02,5.25 4.77,5.33 4.65,5.55 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 L4.89,11.06 C4.84,11.36 4.8,11.69 4.8,12 C4.8,12.31 4.82,12.64 4.87,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.67 5.01,18.74 5.23,18.67 L7.62,17.71 C8.12,18.09 8.65,18.41 9.24,18.65 L9.6,21.19 C9.65,21.43 9.84,21.6 10.08,21.6 L13.92,21.6 C14.16,21.6 14.36,21.43 14.39,21.19 L14.75,18.65 C15.34,18.41 15.88,18.09 16.37,17.71 L18.76,18.67 C18.98,18.75 19.23,18.67 19.35,18.45 L21.27,15.13 C21.39,14.91 21.34,14.66 21.15,14.52 L19.14,12.94 Z M12,15.6 C10.02,15.6 8.4,13.98 8.4,12 C8.4,10.02 10.02,8.4 12,8.4 C13.98,8.4 15.6,10.02 15.6,12 C15.6,13.98 13.98,15.6 12,15.6 Z" />
+                                    <TextBlock Text="設定" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
 
@@ -243,22 +244,6 @@
                                          Value="{Binding SyncProgressValue, Mode=OneWay}"
                                          VerticalAlignment="Center"
                                          Visibility="{Binding IsSyncing, Converter={StaticResource BoolToVis}}" />
-                            <TextBlock DockPanel.Dock="Right"
-                                       Text="※ 行を右クリックして操作を変更できます"
-                                       FontSize="11"
-                                       Foreground="#64748B"
-                                       VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsSyncing}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
                         </DockPanel>
 
                         <TextBlock Grid.Row="1"
@@ -297,6 +282,8 @@
                               BorderThickness="1"
                               Background="White"
                               RowHeaderWidth="0"
+                              HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
                               PreviewMouseRightButtonDown="SyncPlanGrid_PreviewMouseRightButtonDown"
                               ContextMenuOpening="SyncPlanGrid_ContextMenuOpening"
                               Sorting="SyncPlanGrid_Sorting">
@@ -490,7 +477,8 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTemplateColumn Header="同期対象のファイル"
-                                                    Width="*"
+                                                    Width="430"
+                                                    MinWidth="160"
                                                     SortMemberPath="RelativePath">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -513,7 +501,8 @@
                             <DataGridTextColumn Header="更新日時"
                                                 Binding="{Binding TargetLastWriteTimeText}"
                                                 SortMemberPath="TargetLastWriteTimeSortKey"
-                                                Width="155">
+                                                Width="140"
+                                                MinWidth="140">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="VerticalAlignment" Value="Center" />
@@ -526,7 +515,8 @@
                             <DataGridTextColumn Header="ファイルサイズ"
                                                 Binding="{Binding TargetFileSizeText}"
                                                 SortMemberPath="TargetFileSizeSortKey"
-                                                Width="105">
+                                                Width="85"
+                                                MinWidth="85">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="VerticalAlignment" Value="Center" />
@@ -537,6 +527,7 @@
                             </DataGridTextColumn>
                             <DataGridTemplateColumn Header="操作"
                                                     Width="230"
+                                                    MinWidth="180"
                                                     SortMemberPath="OperationSeverity">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -589,7 +580,7 @@
         </Grid>
 
         <!-- ステータスバー -->
-        <Border Grid.Row="2" Background="#E2E8F0" Padding="14,6">
+        <Border Background="#E2E8F0" Padding="14,6" Grid.ColumnSpan="4" Margin="0,596,0,0">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right"
                            Text="{Binding ConfigPathDisplay, StringFormat='設定ファイル: {0}'}"

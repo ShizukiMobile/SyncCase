@@ -1,6 +1,7 @@
 <Window x:Class="SyncCase.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:infra="clr-namespace:SyncCase.Infrastructure"
         Title="設定"
         Width="480"
         SizeToContent="Height"
@@ -8,7 +9,8 @@
         ResizeMode="NoResize"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
-        Background="#F1F5F9">
+        Background="#F1F5F9"
+        infra:WindowTitleBarHelper.CaptionColor="#F1F5F9">
     <Border Padding="20">
         <StackPanel>
             <TextBlock Text="アプリケーション設定"
