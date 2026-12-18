@@ -1,13 +1,14 @@
 namespace SyncCase.Models;
 
 /// <summary>
-/// スキャンで見つかったファイル情報（フルパス・サイズ・更新日時）。
+/// スキャンで見つかったファイルまたは空フォルダの情報。
 /// </summary>
 public sealed record ScannedFileInfo(
     string RelativePath,
     string FullPath,
     long Size,
-    DateTime LastWriteTimeUtc);
+    DateTime LastWriteTimeUtc,
+    bool IsDirectory = false);
 
 /// <summary>
 /// 同期計画の1エントリ。
@@ -25,4 +26,7 @@ public sealed class SyncPlanItem
     public SyncActionType Action { get; set; }
 
     public bool IsConflict => Action == SyncActionType.Conflict;
+
+    public bool IsDirectory =>
+        Folder1File?.IsDirectory ?? Folder2File?.IsDirectory ?? BaselineFile?.IsDirectory ?? false;
 }

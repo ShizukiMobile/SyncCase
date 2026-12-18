@@ -1,0 +1,316 @@
+<Window x:Class="SyncCase.Views.TutorialWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:infra="clr-namespace:SyncCase.Infrastructure"
+        Title="SyncCase チュートリアル"
+        Width="640"
+        MinHeight="470"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Background="#F1F5F9"
+        infra:WindowTitleBarHelper.CaptionColor="#F1F5F9">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ステップインジケータ -->
+        <Border Grid.Row="0"
+                Background="#FFFFFF"
+                BorderBrush="#E2E8F0"
+                BorderThickness="0,0,0,1"
+                Padding="24,16">
+            <StackPanel>
+                <TextBlock Text="SyncCase チュートリアル"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           Foreground="#0F172A"
+                           Margin="0,0,0,12" />
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Step 1 バッジ -->
+                    <Border Grid.Column="0" CornerRadius="6" Padding="10,7">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#F1F5F9" />
+                                <Setter Property="TextElement.Foreground" Value="#64748B" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStep1}" Value="True">
+                                        <Setter Property="Background" Value="#EFF6FF" />
+                                        <Setter Property="TextElement.Foreground" Value="#1D4ED8" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="1. はじめに"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                    </Border>
+
+                    <!-- Step 2 バッジ -->
+                    <Border Grid.Column="2" CornerRadius="6" Padding="10,7">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#F1F5F9" />
+                                <Setter Property="TextElement.Foreground" Value="#64748B" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStep2}" Value="True">
+                                        <Setter Property="Background" Value="#EFF6FF" />
+                                        <Setter Property="TextElement.Foreground" Value="#1D4ED8" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="2. 最初の同期ペア"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                    </Border>
+
+                    <!-- Step 3 バッジ -->
+                    <Border Grid.Column="4" CornerRadius="6" Padding="10,7">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#F1F5F9" />
+                                <Setter Property="TextElement.Foreground" Value="#64748B" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsStep3}" Value="True">
+                                        <Setter Property="Background" Value="#EFF6FF" />
+                                        <Setter Property="TextElement.Foreground" Value="#1D4ED8" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="3. 免責事項・同意"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- メインコンテンツ -->
+        <Border Grid.Row="1" Padding="24,20">
+            <Grid>
+                <!-- ステップ 1: ソフトやチュートリアルの説明 -->
+                <Border Background="White"
+                        BorderBrush="#E2E8F0"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        Visibility="{Binding IsStep1, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="SyncCase へようこそ"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="#0F172A"
+                                   Margin="0,0,0,10" />
+                        <TextBlock Text="SyncCase は、ローカルフォルダ・USB メモリ・ネットワークドライブなどの間で双方向ファイル同期を行うポータブルツールです。"
+                                   FontSize="13"
+                                   Foreground="#334155"
+                                   LineHeight="21"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,14" />
+
+                        <Border Background="#F8FAFC"
+                                BorderBrush="#E2E8F0"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="14"
+                                Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="主な特長"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="#0F172A"
+                                           Margin="0,0,0,8" />
+                                <TextBlock Text="• 変更内容を事前にリストで確認してから同期を実行できます"
+                                           FontSize="12.5" Foreground="#475569" Margin="0,0,0,5" TextWrapping="Wrap" />
+                                <TextBlock Text="• 削除されるファイルは Windows のごみ箱へ送られます"
+                                           FontSize="12.5" Foreground="#475569" Margin="0,0,0,5" TextWrapping="Wrap" />
+                                <TextBlock Text="• 両側で編集が競合した場合は警告し、右クリックでどちらを保持するか選択できます"
+                                           FontSize="12.5" Foreground="#475569" Margin="0,0,0,5" TextWrapping="Wrap" />
+                                <TextBlock Text="• 実行ファイルと同じフォルダに設定を保存するため、インストール不要で持ち運べます"
+                                           FontSize="12.5" Foreground="#475569" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="このチュートリアルでは、最初の同期ペアの作成（スキップ可）とご利用上の注意事項を確認します。"
+                                   FontSize="12"
+                                   Foreground="#64748B"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ステップ 2: 最初の同期ペアの作成 -->
+                <Border Background="White"
+                        BorderBrush="#E2E8F0"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        Visibility="{Binding IsStep2, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="最初の同期ペアを作成しましょう"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="#0F172A"
+                                   Margin="0,0,0,10" />
+                        <TextBlock Text="同期したい 2 つのフォルダ（例：PC 内のフォルダと USB メモリ内のフォルダ）をペアとして登録します。後からメイン画面で追加・編集することもできるため、スキップして進むことも可能です。"
+                                   FontSize="13"
+                                   Foreground="#334155"
+                                   LineHeight="21"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,18" />
+
+                        <Button Content="＋ 最初の同期ペアを作成..."
+                                Command="{Binding CreatePairCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Padding="18,9"
+                                Margin="0,0,0,16" />
+
+                        <Border CornerRadius="6" Padding="12,10" BorderThickness="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="#F8FAFC" />
+                                    <Setter Property="BorderBrush" Value="#E2E8F0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasPairReady}" Value="True">
+                                            <Setter Property="Background" Value="#ECFDF5" />
+                                            <Setter Property="BorderBrush" Value="#A7F3D0" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding PairStatusText}"
+                                       FontSize="12.5"
+                                       TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#475569" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasPairReady}" Value="True">
+                                                <Setter Property="Foreground" Value="#065F46" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ステップ 3: 免責事項等の表示 -->
+                <Border Background="White"
+                        BorderBrush="#E2E8F0"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="免責事項・ご利用にあたって"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="#0F172A"
+                                   Margin="0,0,0,10" />
+                        <TextBlock Text="ご利用を開始する前に、以下の内容をご確認ください。"
+                                   FontSize="13"
+                                   Foreground="#475569"
+                                   Margin="0,0,0,12" />
+
+                        <Border Background="#F8FAFC"
+                                BorderBrush="#E2E8F0"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="14"
+                                Margin="0,0,0,14">
+                            <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="1. ファイルの同期（コピー・上書き・削除）は、同期対象リストをご確認のうえ、ユーザーご自身の責任において実行してください。"
+                                               FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Text="2. 大切なデータについては、万が一の操作ミスや予期せぬトラブルに備え、あらかじめ別途バックアップを取ることを強く推奨します。"
+                                               FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Text="3. ネットワークドライブなど一部の環境では、Windows の仕様により削除がごみ箱を経由せず直接削除となる場合があります。"
+                                               FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                    <TextBlock Text="4. 本ソフトウェア（v0.8.0-beta1）はベータ版であり、本ソフトの使用または使用不能によって生じたデータ損失その他いかなる損害についても、開発者は一切の責任を負いかねます。"
+                                               FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <CheckBox Content="上記の免責事項・注意事項を理解し、同意します"
+                                  IsChecked="{Binding IsDisclaimerAgreed}"
+                                  FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- フッターナビゲーション -->
+        <Border Grid.Row="2"
+                Background="#FFFFFF"
+                BorderBrush="#E2E8F0"
+                BorderThickness="0,1,0,0"
+                Padding="24,14">
+            <DockPanel LastChildFill="False">
+                <Button DockPanel.Dock="Left"
+                        Content="戻る"
+                        Command="{Binding PreviousStepCommand}"
+                        Padding="18,7">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsStep1}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <!-- Step 1: 次へ -->
+                    <Button Content="次へ"
+                            Command="{Binding NextStepCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Padding="22,7"
+                            Visibility="{Binding IsStep1, Converter={StaticResource BoolToVis}}" />
+
+                    <!-- Step 2: スキップして次へ / 次へ -->
+                    <Button Content="{Binding Step2NextButtonText}"
+                            Command="{Binding NextStepCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Padding="22,7"
+                            Visibility="{Binding IsStep2, Converter={StaticResource BoolToVis}}" />
+
+                    <!-- Step 3: はじめる（同意必須） -->
+                    <Button Content="はじめる"
+                            Command="{Binding FinishCommand}"
+                            Style="{StaticResource SuccessButtonStyle}"
+                            Padding="24,7"
+                            Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

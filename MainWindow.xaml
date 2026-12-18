@@ -18,19 +18,13 @@
     </Window.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="35*"/>
-            <ColumnDefinition Width="25*"/>
-            <ColumnDefinition Width="16*"/>
-            <ColumnDefinition Width="964*"/>
-        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- メインコンテンツ（上下分割） -->
-        <Grid Grid.Row="0" Margin="16,16,16,16" Grid.ColumnSpan="4">
+        <Grid Grid.Row="0" Margin="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="12" />
@@ -377,6 +371,7 @@
                                 <Setter Property="MinHeight" Value="42" />
                                 <Setter Property="Background" Value="White" />
                                 <Setter Property="Foreground" Value="#1E293B" />
+                                <Setter Property="ToolTip" Value="{Binding HoverTooltipText}" />
                                 <Style.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter Property="Background" Value="#F8FAFC" />
@@ -484,16 +479,14 @@
                                     <DataTemplate>
                                         <StackPanel Margin="10,6" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding RelativePath}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding RelativePath}" />
+                                                       TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding ConflictDetailText}"
                                                        Visibility="{Binding IsConflict, Converter={StaticResource BoolToVis}}"
                                                        FontSize="11"
                                                        FontWeight="Normal"
                                                        Foreground="#B91C1C"
                                                        Margin="0,3,0,0"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding ConflictDetailText}" />
+                                                       TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -575,23 +568,56 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <!-- スキャン前・空リスト時のガイド表示 -->
+                    <StackPanel Grid.Row="1"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Margin="24,36,24,16"
+                                IsHitTestVisible="False"
+                                Visibility="{Binding HasNoSyncItems, Converter={StaticResource BoolToVis}}">
+                        <Border Width="48"
+                                Height="48"
+                                CornerRadius="24"
+                                Background="#F1F5F9"
+                                HorizontalAlignment="Center"
+                                Margin="0,0,0,12">
+                            <Path Width="22"
+                                  Height="22"
+                                  Stretch="Uniform"
+                                  Fill="#94A3B8"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Data="M15.5,14 L14.71,14 L14.43,13.73 C15.41,12.59 16,11.11 16,9.5 C16,5.91 13.09,3 9.5,3 C5.91,3 3,5.91 3,9.5 C3,13.09 5.91,16 9.5,16 C11.11,16 12.59,15.41 13.73,14.43 L14,14.71 L14,15.5 L19,20.49 L20.49,19 L15.5,14 Z M9.5,14 C7.01,14 5,11.99 5,9.5 C5,7.01 7.01,5 9.5,5 C11.99,5 14,7.01 14,9.5 C14,11.99 11.99,14 9.5,14 Z" />
+                        </Border>
+                        <TextBlock Text="{Binding EmptyGuideTitle}"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#64748B"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center" />
+                        <TextBlock Text="{Binding EmptyGuideSubtitle}"
+                                   FontSize="12"
+                                   Foreground="#94A3B8"
+                                   Margin="0,6,0,0"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>
 
         <!-- ステータスバー -->
-        <Border Background="#E2E8F0" Padding="14,6" Grid.ColumnSpan="4" Margin="0,596,0,0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Right"
-                           Text="{Binding ConfigPathDisplay, StringFormat='設定ファイル: {0}'}"
-                           FontSize="11"
-                           Foreground="#64748B"
-                           Margin="12,0,0,0" />
-                <TextBlock Text="{Binding StatusMessage}"
-                           FontSize="12"
-                           Foreground="#334155"
-                           TextTrimming="CharacterEllipsis" />
-            </DockPanel>
+        <Border Grid.Row="1"
+                Background="#E2E8F0"
+                BorderBrush="#CBD5E1"
+                BorderThickness="0,1,0,0"
+                Padding="16,7">
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="12"
+                       Foreground="#334155"
+                       TextTrimming="CharacterEllipsis" />
         </Border>
     </Grid>
 </Window>

@@ -1,7 +1,7 @@
 namespace SyncCase.Models;
 
 /// <summary>
-/// 同期スナップショット内の1ファイル分の状態。
+/// 同期スナップショット内の1エントリ（ファイルまたは空フォルダ）の状態。
 /// </summary>
 public sealed class FileEntrySnapshot
 {
@@ -10,4 +10,6 @@ public sealed class FileEntrySnapshot
     public long Size { get; set; }
 
     public DateTime LastWriteTimeUtc { get; set; }
+
+    public bool IsDirectory { get; set; }
 }

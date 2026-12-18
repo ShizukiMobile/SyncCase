@@ -11,8 +11,17 @@ public enum ModernDialogKind
     Confirm
 }
 
+public enum ModernSaveConfirmResult
+{
+    Cancel,
+    Save,
+    Discard
+}
+
 public partial class ModernMessageWindow : Window
 {
+    private bool _discardClicked;
+
     private ModernMessageWindow(
         string title,
         string message,
@@ -20,7 +29,8 @@ public partial class ModernMessageWindow : Window
         string confirmButtonText,
         string cancelButtonText,
         bool showCancelButton,
-        bool isDanger)
+        bool isDanger,
+        string? discardButtonText = null)
     {
         InitializeComponent();
 
@@ -31,6 +41,8 @@ public partial class ModernMessageWindow : Window
             confirmButtonText,
             cancelButtonText,
             showCancelButton,
+            discardButtonText ?? string.Empty,
+            !string.IsNullOrEmpty(discardButtonText),
             GetIconBackground(kind, isDanger),
             GetIconForeground(kind, isDanger),
             GetIconGeometry(kind));
@@ -45,6 +57,13 @@ public partial class ModernMessageWindow : Window
     private void ConfirmButton_Click(object sender, RoutedEventArgs e)
     {
         DialogResult = true;
+        Close();
+    }
+
+    private void DiscardButton_Click(object sender, RoutedEventArgs e)
+    {
+        _discardClicked = true;
+        DialogResult = false;
         Close();
     }
 
@@ -118,6 +137,38 @@ public partial class ModernMessageWindow : Window
         return window.ShowDialog() == true;
     }
 
+    public static ModernSaveConfirmResult ShowSaveConfirm(
+        Window owner,
+        string title,
+        string message,
+        string saveButtonText = "保存して閉じる",
+        string discardButtonText = "保存せずに閉じる",
+        string cancelButtonText = "キャンセル")
+    {
+        var window = new ModernMessageWindow(
+            title,
+            message,
+            ModernDialogKind.Confirm,
+            saveButtonText,
+            cancelButtonText,
+            showCancelButton: true,
+            isDanger: false,
+            discardButtonText: discardButtonText)
+        {
+            Owner = owner
+        };
+
+        var result = window.ShowDialog();
+        if (result == true)
+        {
+            return ModernSaveConfirmResult.Save;
+        }
+
+        return window._discardClicked
+            ? ModernSaveConfirmResult.Discard
+            : ModernSaveConfirmResult.Cancel;
+    }
+
     private static Brush GetIconBackground(ModernDialogKind kind, bool isDanger) => kind switch
     {
         ModernDialogKind.Warning => CreateFrozenBrush("#FEF3C7"),
@@ -157,6 +208,8 @@ public partial class ModernMessageWindow : Window
         string ConfirmButtonText,
         string CancelButtonText,
         bool ShowCancelButton,
+        string DiscardButtonText,
+        bool ShowDiscardButton,
         Brush IconBackground,
         Brush IconForeground,
         Geometry IconData);

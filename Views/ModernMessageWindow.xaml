@@ -73,6 +73,11 @@
                         Padding="18,7"
                         Margin="0,0,8,0"
                         Visibility="{Binding ShowCancelButton, Converter={StaticResource BoolToVis}}" />
+                <Button Content="{Binding DiscardButtonText}"
+                        Click="DiscardButton_Click"
+                        Padding="18,7"
+                        Margin="0,0,8,0"
+                        Visibility="{Binding ShowDiscardButton, Converter={StaticResource BoolToVis}}" />
                 <Button x:Name="ConfirmButton"
                         Content="{Binding ConfirmButtonText}"
                         Click="ConfirmButton_Click"

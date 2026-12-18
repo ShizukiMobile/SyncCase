@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:infra="clr-namespace:SyncCase.Infrastructure"
         Title="設定"
-        Width="480"
+        Width="540"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
@@ -19,40 +19,157 @@
                        Foreground="#0F172A"
                        Margin="0,0,0,14" />
 
+            <!-- 同期設定 -->
             <Border Background="White"
                     BorderBrush="#E2E8F0"
                     BorderThickness="1"
                     CornerRadius="8"
                     Padding="16"
-                    Margin="0,0,0,16">
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="同期設定"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="#0F172A"
+                               Margin="0,0,0,10" />
+
+                    <CheckBox Content="空のフォルダも同期対象にする"
+                              IsChecked="{Binding SyncEmptyFolders}" />
+                    <TextBlock Text="※ 有効にすると、中にファイルが入っていない空のフォルダの作成・削除も同期します。"
+                               FontSize="11"
+                               Foreground="#64748B"
+                               Margin="26,5,0,10"
+                               TextWrapping="Wrap" />
+
+                    <CheckBox Content="同期完了時に通知ダイアログを表示する"
+                              IsChecked="{Binding ShowSyncCompletedDialog}" />
+                    <TextBlock Text="※ オフにした場合でも、完了状況は下部ステータスバーに表示され、エラー時はダイアログでお知らせします。"
+                               FontSize="11"
+                               Foreground="#64748B"
+                               Margin="26,5,0,0"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- 除外ファイル・フォルダ -->
+            <Border Background="White"
+                    BorderBrush="#E2E8F0"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16"
+                    Margin="0,0,0,12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right"
+                                Content="初期値に戻す"
+                                Command="{Binding ResetExcludedPatternsCommand}"
+                                Padding="10,4"
+                                FontSize="12" />
+                        <TextBlock Text="除外ファイル・フォルダ"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="#0F172A"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <TextBlock Text="1行につき1パターンを入力してください（* や ? のワイルドカードを使用できます）。"
+                               FontSize="11"
+                               Foreground="#64748B"
+                               Margin="0,0,0,8"
+                               TextWrapping="Wrap" />
+
+                    <TextBox Text="{Binding ExcludedPatternsText, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="110"
+                             VerticalContentAlignment="Top"
+                             FontFamily="Consolas"
+                             FontSize="12" />
+                </StackPanel>
+            </Border>
+
+            <!-- 詳細表示 -->
+            <Border Background="White"
+                    BorderBrush="#E2E8F0"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="16"
+                    Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="詳細表示"
                                FontSize="14"
                                FontWeight="SemiBold"
                                Foreground="#0F172A"
-                               Margin="0,0,0,12" />
+                               Margin="0,0,0,10" />
 
                     <CheckBox Content="ドライブのボリュームシリアル番号を表示する"
                               IsChecked="{Binding ShowVolumeSerialNumber}" />
                     <TextBlock Text="※ 内部ではUSB等の識別にボリュームシリアル番号を使用します。通常は非表示です。"
                                FontSize="11"
                                Foreground="#64748B"
-                               Margin="26,6,0,0"
+                               Margin="26,5,0,0"
                                TextWrapping="Wrap" />
+
+                    <Border Height="1" Background="#E2E8F0" Margin="0,12,0,12" />
+
+                    <DockPanel LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="設定ファイル（config.json）の保存フォルダを開きます。"
+                                   FontSize="12"
+                                   Foreground="#475569"
+                                   VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right"
+                                Content="設定ファイルの場所を開く"
+                                Click="OpenConfigLocation_Click"
+                                Padding="12,5"
+                                FontSize="12" />
+                    </DockPanel>
+
+                    <Border Height="1" Background="#E2E8F0" Margin="0,12,0,12" />
+
+                    <DockPanel LastChildFill="False">
+                        <TextBlock DockPanel.Dock="Left"
+                                   Text="初回起動時のチュートリアルを再度表示します。"
+                                   FontSize="12"
+                                   Foreground="#475569"
+                                   VerticalAlignment="Center" />
+                        <Button DockPanel.Dock="Right"
+                                Content="チュートリアルをもう一度表示する"
+                                Click="ShowTutorial_Click"
+                                Padding="12,5"
+                                FontSize="12" />
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="キャンセル"
-                        IsCancel="True"
-                        Padding="18,7"
-                        Margin="0,0,8,0" />
-                <Button Content="保存"
-                        Command="{Binding SaveCommand}"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        IsDefault="True"
-                        Padding="22,7" />
-            </StackPanel>
+            <!-- バージョン情報とボタン -->
+            <DockPanel Margin="0,4,0,0">
+                <StackPanel DockPanel.Dock="Left"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="SyncCase "
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="#475569" />
+                    <TextBlock Text="{Binding AppVersionText}"
+                               FontSize="12"
+                               Foreground="#64748B" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+                    <Button Content="キャンセル"
+                            IsCancel="True"
+                            Padding="18,7"
+                            Margin="0,0,8,0" />
+                    <Button Content="保存"
+                            Command="{Binding SaveCommand}"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            IsDefault="True"
+                            Padding="22,7" />
+                </StackPanel>
+            </DockPanel>
         </StackPanel>
     </Border>
 </Window>

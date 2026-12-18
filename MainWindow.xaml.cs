@@ -15,6 +15,7 @@ namespace SyncCase;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private bool _startupTutorialChecked;
 
     public MainWindow()
     {
@@ -27,16 +28,32 @@ public partial class MainWindow : Window
             ConfirmDeleteDialog = ConfirmDelete,
             ShowConflictWarningDialog = ShowConflictWarning,
             ShowErrorDialog = ShowError,
-            ShowInfoDialog = ShowInfo
+            ShowInfoDialog = ShowInfo,
+            ShowTutorialDialog = ShowTutorial
         };
 
         DataContext = _viewModel;
+        ContentRendered += MainWindow_ContentRendered;
     }
+
+    private void MainWindow_ContentRendered(object? sender, EventArgs e)
+    {
+        if (_startupTutorialChecked)
+        {
+            return;
+        }
+
+        _startupTutorialChecked = true;
+        _viewModel.ShowTutorialIfNeeded();
+    }
+
+    private Window GetActiveOwner() =>
+        Application.Current.Windows.OfType<Window>().LastOrDefault(w => w.IsVisible && w.IsActive) ?? this;
 
     private SyncPair? ShowPairEditor(AppSettings settings, SyncPair? existingPair)
     {
         var editorVm = new PairEditorViewModel(settings, existingPair);
-        var window = new PairEditorWindow(editorVm) { Owner = this };
+        var window = new PairEditorWindow(editorVm) { Owner = GetActiveOwner() };
         if (window.ShowDialog() == true)
         {
             return editorVm.BuildResult(existingPair);
@@ -48,7 +65,7 @@ public partial class MainWindow : Window
     private bool ShowSettings(AppSettings currentSettings)
     {
         var settingsVm = new SettingsViewModel(currentSettings);
-        var window = new SettingsWindow(settingsVm) { Owner = this };
+        var window = new SettingsWindow(settingsVm, () => _viewModel.ShowTutorial()) { Owner = this };
         if (window.ShowDialog() == true)
         {
             settingsVm.ApplyTo(currentSettings);
@@ -56,6 +73,16 @@ public partial class MainWindow : Window
         }
 
         return false;
+    }
+
+    private bool ShowTutorial(AppSettings settings, int existingPairCount, Func<SyncPair?> createPairCallback)
+    {
+        var tutorialVm = new TutorialViewModel(settings, existingPairCount)
+        {
+            OpenCreatePairDialog = createPairCallback
+        };
+        var window = new TutorialWindow(tutorialVm) { Owner = GetActiveOwner() };
+        return window.ShowDialog() == true;
     }
 
     private bool ConfirmDelete(SyncPairItemViewModel pair)

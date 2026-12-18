@@ -60,10 +60,12 @@ public sealed class SyncPlanItemViewModel : ObservableObject
     public DateTime TargetLastWriteTimeSortKey => TargetFile?.LastWriteTimeUtc ?? DateTime.MinValue;
 
     public string TargetFileSizeText => TargetFile is { } file
-        ? FormatFileSize(file.Size)
+        ? (file.IsDirectory ? "(フォルダ)" : FormatFileSize(file.Size))
         : "-";
 
-    public long TargetFileSizeSortKey => TargetFile?.Size ?? -1;
+    public long TargetFileSizeSortKey => TargetFile is { } file && !file.IsDirectory
+        ? file.Size
+        : -1;
 
     public int OperationSeverity => Model.Action switch
     {
@@ -111,6 +113,38 @@ public sealed class SyncPlanItemViewModel : ObservableObject
             var part2 = FormatEndpointDetail(_folder2Name, Model.Folder2File);
             return $"{part1}   |   {part2}";
         }
+    }
+
+    public string HoverTooltipText
+    {
+        get
+        {
+            var lines = new List<string>
+            {
+                $"相対パス: {Model.RelativePath}",
+                $"操作: {OperationText}",
+                string.Empty,
+                FormatHoverEndpoint(_folder1Name, Model.Folder1File, _folder1RootPath),
+                string.Empty,
+                FormatHoverEndpoint(_folder2Name, Model.Folder2File, _folder2RootPath)
+            };
+            return string.Join(Environment.NewLine, lines);
+        }
+    }
+
+    private string FormatHoverEndpoint(string folderName, ScannedFileInfo? file, string rootPath)
+    {
+        if (file is null)
+        {
+            var missingPath = string.IsNullOrWhiteSpace(rootPath)
+                ? "（存在しません）"
+                : $"{System.IO.Path.Combine(rootPath, Model.RelativePath)}（存在しません）";
+            return $"[{folderName}] {missingPath}";
+        }
+
+        var localTime = file.LastWriteTimeUtc.ToLocalTime();
+        var sizeText = file.IsDirectory ? "(フォルダ)" : FormatFileSize(file.Size);
+        return $"[{folderName}] {file.FullPath}{Environment.NewLine}  更新日時: {localTime:yyyy/MM/dd HH:mm:ss}  |  サイズ: {sizeText}";
     }
 
     private static string FormatEndpointDetail(string folderName, ScannedFileInfo? file)
@@ -196,5 +230,6 @@ public sealed class SyncPlanItemViewModel : ObservableObject
         OnPropertyChanged(nameof(OperationCategory));
         OnPropertyChanged(nameof(OperationSeverity));
         OnPropertyChanged(nameof(ConflictDetailText));
+        OnPropertyChanged(nameof(HoverTooltipText));
     }
 }

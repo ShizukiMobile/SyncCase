@@ -43,6 +43,7 @@ public sealed class MainViewModel : ObservableObject
                 ClearScanPreview();
                 OnPropertyChanged(nameof(HasSelectedPair));
                 OnPropertyChanged(nameof(ShowVolumeSerialNumber));
+                NotifyEmptyGuideChanged();
             }
         }
     }
@@ -62,6 +63,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 CheckSyncCommand?.RaiseCanExecuteChanged();
                 ExecuteSyncCommand?.RaiseCanExecuteChanged();
+                NotifyEmptyGuideChanged();
             }
         }
     }
@@ -99,8 +101,64 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _hasScanned, value))
             {
                 ExecuteSyncCommand?.RaiseCanExecuteChanged();
+                NotifyEmptyGuideChanged();
             }
         }
+    }
+
+    public bool HasNoSyncItems => SyncItems.Count == 0;
+
+    public string EmptyGuideTitle
+    {
+        get
+        {
+            if (!HasSelectedPair)
+            {
+                return "同期ペアが選択されていません";
+            }
+
+            if (IsScanning)
+            {
+                return "フォルダをスキャンしています...";
+            }
+
+            if (HasScanned && SyncItems.Count == 0)
+            {
+                return "変更のあるファイルはありません";
+            }
+
+            return "変更対象はまだ確認されていません";
+        }
+    }
+
+    public string EmptyGuideSubtitle
+    {
+        get
+        {
+            if (!HasSelectedPair)
+            {
+                return "上部のドロップダウンから同期ペアを選択するか、「＋ 新しい同期ペアを追加」からペアを作成してください。";
+            }
+
+            if (IsScanning)
+            {
+                return "2 つのフォルダを比較して差分を検出しています。しばらくお待ちください。";
+            }
+
+            if (HasScanned && SyncItems.Count == 0)
+            {
+                return "両方のフォルダはすでに最新の状態で同期されています。";
+            }
+
+            return "上の「同期対象を確認」をクリックすると、変更のあるファイルだけがここに一覧表示されます。";
+        }
+    }
+
+    private void NotifyEmptyGuideChanged()
+    {
+        OnPropertyChanged(nameof(HasNoSyncItems));
+        OnPropertyChanged(nameof(EmptyGuideTitle));
+        OnPropertyChanged(nameof(EmptyGuideSubtitle));
     }
 
     public int ConflictCount => SyncItems.Count(i => i.IsConflict);
@@ -139,6 +197,7 @@ public sealed class MainViewModel : ObservableObject
     public Action<int>? ShowConflictWarningDialog { get; set; }
     public Action<string, string>? ShowErrorDialog { get; set; }
     public Action<string, string>? ShowInfoDialog { get; set; }
+    public Func<AppSettings, int, Func<SyncPair?>, bool>? ShowTutorialDialog { get; set; }
 
     public MainViewModel(
         ConfigService? configService = null,
@@ -178,6 +237,7 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasConflicts));
         OnPropertyChanged(nameof(ExecutableCount));
         ExecuteSyncCommand?.RaiseCanExecuteChanged();
+        NotifyEmptyGuideChanged();
     }
 
     private bool CanExecuteSync()
@@ -231,10 +291,15 @@ public sealed class MainViewModel : ObservableObject
                     return (Error: res2.ErrorMessage, Plan: (List<SyncPlanItem>?)null, Resolved1: (string?)null, Resolved2: (string?)null);
                 }
 
-                var files1 = FolderScanner.Scan(res1.ResolvedPath!);
-                var files2 = FolderScanner.Scan(res2.ResolvedPath!);
+                var excludedPatterns = _config.Settings.ExcludedPatterns.ToList();
+                var syncEmptyFolders = _config.Settings.SyncEmptyFolders;
+                var existingDirs1 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var existingDirs2 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                var files1 = FolderScanner.Scan(res1.ResolvedPath!, excludedPatterns, syncEmptyFolders, existingDirs1);
+                var files2 = FolderScanner.Scan(res2.ResolvedPath!, excludedPatterns, syncEmptyFolders, existingDirs2);
                 var snapshot = _snapshotService.Load(pair.Id);
-                var plan = SyncPlanner.BuildPlan(files1, files2, snapshot);
+                var plan = SyncPlanner.BuildPlan(files1, files2, snapshot, existingDirs1, existingDirs2);
 
                 return (Error: (string?)null, Plan: plan, Resolved1: res1.ResolvedPath, Resolved2: res2.ResolvedPath);
             });
@@ -314,10 +379,20 @@ public sealed class MainViewModel : ObservableObject
             StatusMessage = $"同期中 ({p.Completed}/{p.Total}): {p.CurrentRelativePath}";
         });
 
+        var excludedPatterns = _config.Settings.ExcludedPatterns.ToList();
+        var syncEmptyFolders = _config.Settings.SyncEmptyFolders;
+
         try
         {
             var result = await Task.Run(() =>
-                _syncExecutor.Execute(pair.Id, folder1Root, folder2Root, plan, progress));
+                _syncExecutor.Execute(
+                    pair.Id,
+                    folder1Root,
+                    folder2Root,
+                    plan,
+                    progress,
+                    excludedPatterns,
+                    syncEmptyFolders));
 
             _snapshotService.Save(result.NextSnapshot);
             pair.LastSyncedAt = DateTimeOffset.Now;
@@ -344,11 +419,14 @@ public sealed class MainViewModel : ObservableObject
                 SummaryText = skippedCount > 0
                     ? $"同期が完了しました（同期: {result.SucceededCount} 件、スキップ: {skippedCount} 件）。"
                     : $"同期が完了しました（{result.SucceededCount} 件）。";
-                ShowInfoDialog?.Invoke(
-                    "同期完了",
-                    skippedCount > 0
-                        ? $"{result.SucceededCount} 件のファイルを同期しました（{skippedCount} 件はスキップされました）。"
-                        : $"{result.SucceededCount} 件のファイルを同期しました。");
+                if (_config.Settings.ShowSyncCompletedDialog)
+                {
+                    ShowInfoDialog?.Invoke(
+                        "同期完了",
+                        skippedCount > 0
+                            ? $"{result.SucceededCount} 件のファイルを同期しました（{skippedCount} 件はスキップされました）。"
+                            : $"{result.SucceededCount} 件のファイルを同期しました。");
+                }
             }
         }
         catch (Exception ex)
@@ -368,6 +446,7 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasConflicts));
         OnPropertyChanged(nameof(ExecutableCount));
         ExecuteSyncCommand?.RaiseCanExecuteChanged();
+        NotifyEmptyGuideChanged();
 
         if (SyncItems.Count == 0)
         {
@@ -375,7 +454,7 @@ public sealed class MainViewModel : ObservableObject
         }
         else if (HasConflicts)
         {
-            SummaryText = $"変更対象: {SyncItems.Count} 件（うち競合: {ConflictCount} 件） — 競合行を右クリックして操作を選択するまで同期を実行できません。";
+            SummaryText = $"変更対象: {SyncItems.Count} 件（うち競合: {ConflictCount} 件） 競合行を右クリックして操作を選択するまで同期を実行できません。";
         }
         else if (ExecutableCount == 0)
         {
@@ -464,5 +543,46 @@ public sealed class MainViewModel : ObservableObject
         }
 
         StatusMessage = "設定を保存しました。";
+    }
+
+    public void ShowTutorialIfNeeded()
+    {
+        if (!_config.Settings.HasCompletedTutorial)
+        {
+            ShowTutorial();
+        }
+    }
+
+    public void ShowTutorial()
+    {
+        if (ShowTutorialDialog is null)
+        {
+            return;
+        }
+
+        var completed = ShowTutorialDialog(_config.Settings, SyncPairs.Count, () =>
+        {
+            var created = ShowPairEditorDialog?.Invoke(_config.Settings, null);
+            if (created is null)
+            {
+                return null;
+            }
+
+            _config.SyncPairs.Add(created);
+            _configService.Save(_config);
+
+            var vm = new SyncPairItemViewModel(created, () => _config.Settings);
+            SyncPairs.Add(vm);
+            SelectedPair = vm;
+            StatusMessage = $"同期ペア「{vm.PairTitle}」を追加しました。";
+            return created;
+        });
+
+        if (completed && !_config.Settings.HasCompletedTutorial)
+        {
+            _config.Settings.HasCompletedTutorial = true;
+            _configService.Save(_config);
+            StatusMessage = "チュートリアルを完了しました。";
+        }
     }
 }

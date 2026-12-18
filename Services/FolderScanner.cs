@@ -1,53 +1,69 @@
 using System.IO;
+using System.IO.Enumeration;
 using SyncCase.Models;
 
 namespace SyncCase.Services;
 
 /// <summary>
-/// 同期対象フォルダを再帰的にスキャンしてファイル情報を収集する。
+/// 同期対象フォルダを再帰的にスキャンしてファイル情報（および設定に応じて空フォルダ）を収集する。
 /// </summary>
 public static class FolderScanner
 {
-    private static readonly HashSet<string> ExcludedDirectoryNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "$RECYCLE.BIN",
-        "System Volume Information"
-    };
-
-    private static readonly HashSet<string> ExcludedFileNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Thumbs.db",
-        "desktop.ini"
-    };
-
-    public static List<ScannedFileInfo> Scan(string rootFolderPath)
+    public static List<ScannedFileInfo> Scan(
+        string rootFolderPath,
+        IReadOnlyList<string>? excludedPatterns = null,
+        bool includeEmptyDirectories = false,
+        HashSet<string>? existingDirectories = null)
     {
         var rootFull = Path.GetFullPath(rootFolderPath);
+        var patterns = NormalizePatterns(excludedPatterns ?? AppSettings.DefaultExcludedPatterns);
         var results = new List<ScannedFileInfo>();
-        ScanDirectory(new DirectoryInfo(rootFull), rootFull, results);
+        ScanDirectory(new DirectoryInfo(rootFull), rootFull, patterns, includeEmptyDirectories, existingDirectories, results);
         return results;
     }
 
-    private static void ScanDirectory(DirectoryInfo currentDir, string rootFull, List<ScannedFileInfo> results)
+    private static List<string> NormalizePatterns(IReadOnlyList<string> rawPatterns)
     {
+        return rawPatterns
+            .Select(p => p.Trim())
+            .Where(p => !string.IsNullOrEmpty(p))
+            .ToList();
+    }
+
+    /// <summary>
+    /// 指定ディレクトリ配下をスキャンし、除外対象外の要素（ファイルまたはサブフォルダ）が1つ以上存在したかを返す。
+    /// </summary>
+    private static bool ScanDirectory(
+        DirectoryInfo currentDir,
+        string rootFull,
+        List<string> patterns,
+        bool includeEmptyDirectories,
+        HashSet<string>? existingDirectories,
+        List<ScannedFileInfo> results)
+    {
+        var hasAnyChild = false;
+
         foreach (var file in currentDir.EnumerateFiles())
         {
-            if (ExcludedFileNames.Contains(file.Name))
+            var relativePath = Path.GetRelativePath(rootFull, file.FullName);
+            if (IsExcluded(file.Name, relativePath, patterns))
             {
                 continue;
             }
 
-            var relativePath = Path.GetRelativePath(rootFull, file.FullName);
+            hasAnyChild = true;
             results.Add(new ScannedFileInfo(
                 relativePath,
                 file.FullName,
                 file.Length,
-                file.LastWriteTimeUtc));
+                file.LastWriteTimeUtc,
+                IsDirectory: false));
         }
 
         foreach (var subDir in currentDir.EnumerateDirectories())
         {
-            if (ExcludedDirectoryNames.Contains(subDir.Name))
+            var relativePath = Path.GetRelativePath(rootFull, subDir.FullName);
+            if (IsExcluded(subDir.Name, relativePath, patterns))
             {
                 continue;
             }
@@ -58,7 +74,49 @@ public static class FolderScanner
                 continue;
             }
 
-            ScanDirectory(subDir, rootFull, results);
+            hasAnyChild = true;
+            existingDirectories?.Add(relativePath);
+
+            var subHasChildren = ScanDirectory(
+                subDir,
+                rootFull,
+                patterns,
+                includeEmptyDirectories,
+                existingDirectories,
+                results);
+
+            if (includeEmptyDirectories && !subHasChildren)
+            {
+                results.Add(new ScannedFileInfo(
+                    relativePath,
+                    subDir.FullName,
+                    0,
+                    subDir.LastWriteTimeUtc,
+                    IsDirectory: true));
+            }
         }
+
+        return hasAnyChild;
+    }
+
+    private static bool IsExcluded(string name, string relativePath, List<string> patterns)
+    {
+        foreach (var pattern in patterns)
+        {
+            if (pattern.Contains('\\') || pattern.Contains('/'))
+            {
+                var normalizedPattern = pattern.Replace('/', '\\').TrimStart('\\');
+                if (FileSystemName.MatchesSimpleExpression(normalizedPattern.AsSpan(), relativePath.AsSpan(), ignoreCase: true))
+                {
+                    return true;
+                }
+            }
+            else if (FileSystemName.MatchesSimpleExpression(pattern.AsSpan(), name.AsSpan(), ignoreCase: true))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
