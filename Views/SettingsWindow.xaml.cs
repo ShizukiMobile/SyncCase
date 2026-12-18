@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using SyncCase.Services;
 using SyncCase.ViewModels;
 
 namespace SyncCase.Views;
@@ -87,7 +88,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            ModernMessageWindow.ShowError(this, "エクスプローラーを起動できません", ex.Message);
+            ModernMessageWindow.ShowError(this, "エクスプローラーを起動できません", FriendlyErrorHelper.ToJapaneseMessage(ex));
         }
     }
 

@@ -1,5 +1,4 @@
 using System.IO;
-using Microsoft.VisualBasic.FileIO;
 using SyncCase.Models;
 
 namespace SyncCase.Services;
@@ -67,7 +66,7 @@ public sealed class SyncExecutor
             }
             catch (Exception ex)
             {
-                errors.Add($"{item.RelativePath}: {ex.Message}");
+                errors.Add($"{item.RelativePath}: {FriendlyErrorHelper.ToJapaneseMessage(ex)}");
                 skippedOrFailedItems[item.RelativePath] = item.BaselineFile;
             }
             finally
@@ -237,17 +236,11 @@ public sealed class SyncExecutor
 
     private static void DefaultSendFileToRecycleBin(string filePath)
     {
-        FileSystem.DeleteFile(
-            filePath,
-            UIOption.OnlyErrorDialogs,
-            RecycleOption.SendToRecycleBin);
+        RecycleBinService.SendFileToRecycleBin(filePath);
     }
 
     private static void DefaultSendDirectoryToRecycleBin(string directoryPath)
     {
-        FileSystem.DeleteDirectory(
-            directoryPath,
-            UIOption.OnlyErrorDialogs,
-            RecycleOption.SendToRecycleBin);
+        RecycleBinService.SendDirectoryToRecycleBin(directoryPath);
     }
 }

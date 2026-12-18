@@ -194,6 +194,7 @@ public sealed class MainViewModel : ObservableObject
     public Func<AppSettings, SyncPair?, SyncPair?>? ShowPairEditorDialog { get; set; }
     public Func<AppSettings, bool>? ShowSettingsDialog { get; set; }
     public Func<SyncPairItemViewModel, bool>? ConfirmDeleteDialog { get; set; }
+    public Func<bool>? ConfirmRescanDialog { get; set; }
     public Action<int>? ShowConflictWarningDialog { get; set; }
     public Action<string, string>? ShowErrorDialog { get; set; }
     public Action<string, string>? ShowInfoDialog { get; set; }
@@ -260,6 +261,11 @@ public sealed class MainViewModel : ObservableObject
     private async Task CheckSyncAsync()
     {
         if (SelectedPair is null || IsScanning)
+        {
+            return;
+        }
+
+        if (SyncItems.Count > 0 && ConfirmRescanDialog?.Invoke() == false)
         {
             return;
         }
@@ -344,9 +350,10 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SummaryText = $"スキャン中にエラーが発生しました: {ex.Message}";
+            var friendlyMessage = FriendlyErrorHelper.ToJapaneseMessage(ex);
+            SummaryText = $"スキャン中にエラーが発生しました: {friendlyMessage}";
             StatusMessage = "スキャン中にエラーが発生しました。";
-            ShowErrorDialog?.Invoke("スキャンエラー", ex.Message);
+            ShowErrorDialog?.Invoke("スキャンエラー", friendlyMessage);
         }
         finally
         {
@@ -432,7 +439,7 @@ public sealed class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             StatusMessage = "同期処理に失敗しました。";
-            ShowErrorDialog?.Invoke("同期エラー", ex.Message);
+            ShowErrorDialog?.Invoke("同期エラー", FriendlyErrorHelper.ToJapaneseMessage(ex));
         }
         finally
         {

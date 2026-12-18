@@ -1,3 +1,4 @@
+using System.Media;
 using System.Windows;
 using System.Windows.Media;
 
@@ -51,6 +52,34 @@ public partial class ModernMessageWindow : Window
         if (Application.Current.TryFindResource(styleKey) is Style buttonStyle)
         {
             ConfirmButton.Style = buttonStyle;
+        }
+
+        Loaded += (_, _) => PlaySystemSound(kind, isDanger);
+    }
+
+    private static void PlaySystemSound(ModernDialogKind kind, bool isDanger)
+    {
+        switch (kind)
+        {
+            case ModernDialogKind.Info:
+                SystemSounds.Asterisk.Play();
+                break;
+            case ModernDialogKind.Warning:
+                SystemSounds.Exclamation.Play();
+                break;
+            case ModernDialogKind.Error:
+                SystemSounds.Hand.Play();
+                break;
+            case ModernDialogKind.Confirm:
+                if (isDanger)
+                {
+                    SystemSounds.Exclamation.Play();
+                }
+                else
+                {
+                    SystemSounds.Question.Play();
+                }
+                break;
         }
     }
 

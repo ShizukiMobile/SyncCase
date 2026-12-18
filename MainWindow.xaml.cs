@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using SyncCase.Models;
+using SyncCase.Services;
 using SyncCase.ViewModels;
 using SyncCase.Views;
 
@@ -26,6 +27,7 @@ public partial class MainWindow : Window
             ShowPairEditorDialog = ShowPairEditor,
             ShowSettingsDialog = ShowSettings,
             ConfirmDeleteDialog = ConfirmDelete,
+            ConfirmRescanDialog = ConfirmRescan,
             ShowConflictWarningDialog = ShowConflictWarning,
             ShowErrorDialog = ShowError,
             ShowInfoDialog = ShowInfo,
@@ -94,6 +96,17 @@ public partial class MainWindow : Window
             confirmButtonText: "削除する",
             cancelButtonText: "キャンセル",
             isDanger: true);
+    }
+
+    private bool ConfirmRescan()
+    {
+        return ModernMessageWindow.ShowConfirm(
+            this,
+            "同期対象の再確認",
+            "現在の同期リストはクリアされ、リスト上で行った操作の変更もリセットされます。\n再度同期対象を確認してもよろしいですか？",
+            confirmButtonText: "再確認する",
+            cancelButtonText: "キャンセル",
+            isDanger: false);
     }
 
     private void ShowConflictWarning(int conflictCount)
@@ -214,7 +227,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError("ファイルを開けません", ex.Message);
+            ShowError("ファイルを開けません", FriendlyErrorHelper.ToJapaneseMessage(ex));
         }
     }
 
@@ -245,7 +258,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError("エクスプローラーを起動できません", ex.Message);
+            ShowError("エクスプローラーを起動できません", FriendlyErrorHelper.ToJapaneseMessage(ex));
         }
     }
 
