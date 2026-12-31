@@ -6,9 +6,27 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <Version>0.8.0-beta1</Version>
+    <ApplicationIcon>Assets\SyncCase.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+	  <!-- 64bit Windows向け -->
+	  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <DefaultItemExcludes>$(DefaultItemExcludes);SyncCase.Tests\**</DefaultItemExcludes>
+	  <!-- .NETランタイムを同梱（相手のPCに.NET 10がなくても動く） -->
+	  <SelfContained>true</SelfContained>
+	  <!-- 単一ファイル化 -->
+	  <PublishSingleFile>true</PublishSingleFile>
+	  <!-- WPFのネイティブDLLもすべてexe内部に埋め込む（最重要！） -->
+	  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+	  <!-- 内部ファイルを圧縮してexeサイズを小さくする -->
+	  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+	  <!-- デバッグ用の .pdb ファイルを出力しない -->
+	  <DebugType>none</DebugType>
+	  <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\SyncCase.ico" />
+  </ItemGroup>
 
 </Project>

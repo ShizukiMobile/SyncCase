@@ -81,8 +81,8 @@ public sealed class SyncPlanItemViewModel : ObservableObject
     {
         SyncActionType.AddToFolder2 => $"{_folder2Name}に追加",
         SyncActionType.AddToFolder1 => $"{_folder1Name}に追加",
-        SyncActionType.OverwriteFolder1WithFolder2 => $"{_folder1Name}を{_folder2Name}で上書き",
-        SyncActionType.OverwriteFolder2WithFolder1 => $"{_folder2Name}を{_folder1Name}で上書き",
+        SyncActionType.OverwriteFolder1WithFolder2 => $"{_folder2Name}で{_folder1Name}を上書き",
+        SyncActionType.OverwriteFolder2WithFolder1 => $"{_folder1Name}で{_folder2Name}を上書き",
         SyncActionType.DeleteFromFolder1 => $"{_folder1Name}から削除",
         SyncActionType.DeleteFromFolder2 => $"{_folder2Name}から削除",
         SyncActionType.Conflict => "競合（解決が必要）",

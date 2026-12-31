@@ -3,8 +3,9 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:infra="clr-namespace:SyncCase.Infrastructure"
         Title="SyncCase チュートリアル"
+        Icon="pack://application:,,,/Assets/SyncCase.ico"
         Width="640"
-        MinHeight="470"
+        MinHeight="500"
         SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
@@ -242,8 +243,8 @@
                                 BorderThickness="1"
                                 CornerRadius="6"
                                 Padding="14"
-                                Margin="0,0,0,14">
-                            <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
+                                Margin="0,0,0,14" Height="205">
+                            <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Disabled">
                                 <StackPanel>
                                     <TextBlock Text="1. ファイルの同期（コピー・上書き・削除）は、同期対象リストをご確認のうえ、ユーザーご自身の責任において実行してください。"
                                                FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -251,7 +252,7 @@
                                                FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,8" />
                                     <TextBlock Text="3. ネットワークドライブなど一部の環境では、Windows の仕様により削除がごみ箱を経由せず直接削除となる場合があります。"
                                                FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                    <TextBlock Text="4. 本ソフトウェア（v0.8.0-beta1）はベータ版であり、本ソフトの使用または使用不能によって生じたデータ損失その他いかなる損害についても、開発者は一切の責任を負いかねます。"
+                                    <TextBlock Text="4. 本ソフトウェアの使用または使用不能によって生じたデータ損失その他いかなる損害についても、開発者は一切の責任を負いかねます。"
                                                FontSize="12.5" Foreground="#334155" LineHeight="19" TextWrapping="Wrap" />
                                 </StackPanel>
                             </ScrollViewer>

@@ -6,6 +6,7 @@
         xmlns:infra="clr-namespace:SyncCase.Infrastructure"
         mc:Ignorable="d"
         Title="SyncCase"
+        Icon="pack://application:,,,/Assets/SyncCase.ico"
         Height="640"
         Width="1040"
         MinHeight="500"
